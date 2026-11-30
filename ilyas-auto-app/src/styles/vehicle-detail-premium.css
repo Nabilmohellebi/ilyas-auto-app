@@ -263,7 +263,7 @@
   border-radius: 17px !important;
   font-size: 13px !important;
 }
-.app[data-theme] .vd-info .vd-share-btn,
+.app[data-theme] .vd-info .vd-share-btn:not([style]),
 .app[data-theme] .vd-info .vd-print-btn {
   min-height: 48px !important;
   margin: 8px 0 0 !important;
@@ -276,7 +276,7 @@
   font-weight: 800 !important;
   transition: transform .18s ease, border-color .18s ease, background .18s ease;
 }
-.app[data-theme] .vd-info .vd-share-btn:hover,
+.app[data-theme] .vd-info .vd-share-btn:not([style]):hover,
 .app[data-theme] .vd-info .vd-print-btn:hover {
   border-color: var(--public-accent) !important;
   background: var(--public-accent-soft) !important;
