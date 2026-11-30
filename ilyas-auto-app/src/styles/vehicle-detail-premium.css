@@ -736,7 +736,21 @@
 .app[data-theme] .vd-photo-stage .vd-statut-float { z-index: 5 !important; }
 .app[data-theme] .vd-photo-stage .vd-arrow { z-index: 6 !important; }
 .app[data-theme] .vd-photo-stage .vd-dots { z-index: 6 !important; }
-.app[data-theme] .vd-photo-stage .vd-counter { z-index: 6 !important; }
+.app[data-theme] .vd-photo-stage .vd-counter {
+  z-index: 6 !important;
+  /* Reset the legacy top/left values. Leaving them alongside bottom/right
+     stretches this absolutely-positioned badge across the whole photo. */
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: 18px !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: 18px !important;
+  width: max-content !important;
+  height: auto !important;
+  max-width: calc(100% - 36px);
+  white-space: nowrap;
+}
 .app[data-theme] .vd-photo-stage .stamp-sold { z-index: 7 !important; font-size: 40px; padding: 12px 44px; }
 
 @media (max-width: 640px) {
