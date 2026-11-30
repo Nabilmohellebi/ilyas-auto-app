@@ -8,6 +8,7 @@ import './styles/theme-refinement.css'
 import './styles/visual-polish.css'
 import './styles/visual-refresh.css'
 import './styles/vehicle-detail-premium.css'
+import './styles/vehicle-comparison-premium.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
