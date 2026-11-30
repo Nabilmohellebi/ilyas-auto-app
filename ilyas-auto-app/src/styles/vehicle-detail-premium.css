@@ -582,3 +582,76 @@
     transform: none !important;
   }
 }
+
+/* Hard reset for the main vehicle photo.
+   Keep the gallery controls, but never let decorative overlays, filters,
+   pseudo-elements or button surfaces obscure the actual vehicle image. */
+.app[data-theme] .vd-gallery::before,
+.app[data-theme] .vd-gallery::after,
+.app[data-theme] .vd-gallery-zoom::before,
+.app[data-theme] .vd-gallery-zoom::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.app[data-theme] .vd-gallery > .vd-gallery-zoom {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask: none !important;
+  mix-blend-mode: normal !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+
+.app[data-theme] .vd-gallery > .vd-gallery-zoom img,
+.app[data-theme] .vd-gallery > .vd-gallery-zoom:focus img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask: none !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+}
+
+.app[data-theme] .vd-gallery > .vd-gallery-zoom:focus-visible {
+  outline: 3px solid var(--public-accent) !important;
+  outline-offset: -5px !important;
+}
