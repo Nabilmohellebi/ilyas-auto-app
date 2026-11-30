@@ -1909,3 +1909,78 @@
   border-color: rgba(239,68,68,.75);
   box-shadow: 0 0 0 4px rgba(239,68,68,.13), 0 10px 30px rgba(0,0,0,.35);
 }
+
+
+/* Active catalogue filters — visible chips even when the advanced controls are collapsed. */
+.app[data-theme] .catalogue-results-bar {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.app[data-theme] .catalogue-active-filters {
+  display: flex;
+  flex: 1 0 100%;
+  order: 5;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.app[data-theme] .catalogue-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(100%, 340px);
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  color: var(--theme-text);
+  background: var(--theme-surface-raised);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.app[data-theme] .catalogue-filter-chip > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app[data-theme] .catalogue-filter-chip-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--public-accent-strong);
+  background: var(--public-accent-soft);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1;
+}
+.app[data-theme] .catalogue-filter-chip:hover {
+  border-color: var(--public-accent);
+  background: var(--public-accent-soft);
+  transform: translateY(-1px);
+}
+.app[data-theme] .catalogue-filter-chip:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .app[data-theme] .catalogue-results-bar { align-items: flex-start; }
+  .app[data-theme] .catalogue-active-filters { gap: 6px; }
+  .app[data-theme] .catalogue-filter-chip {
+    min-height: 32px;
+    max-width: 100%;
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-theme] .catalogue-filter-chip { transition: none; }
+}

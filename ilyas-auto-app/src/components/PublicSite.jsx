@@ -390,6 +390,29 @@ function PublicSiteInner() {
   const activeAdvancedFilterCount = [brand, origin, bodyType, budget, sort]
     .filter(value => value !== 'all' && value !== 'default').length
 
+  const activeFilterChips = [
+    search.trim() ? { key: 'search', label: (lang === 'ar' ? 'بحث: ' : 'Recherche : ') + search.trim() } : null,
+    vehicleCondition !== 'all' ? { key: 'condition', label: (lang === 'ar' ? 'الفئة: ' : 'Catégorie : ') + (vehicleCondition === 'occasion' ? t.catalogue.occasion : t.catalogue.neuf) } : null,
+    brand !== 'all' ? { key: 'brand', label: (lang === 'ar' ? 'العلامة: ' : 'Marque : ') + brand } : null,
+    origin !== 'all' ? { key: 'origin', label: (lang === 'ar' ? 'المنشأ: ' : 'Origine : ') + (ORIGINS[origin]?.label || origin) } : null,
+    bodyType !== 'all' ? { key: 'bodyType', label: (lang === 'ar' ? 'الهيكل: ' : 'Carrosserie : ') + bodyType } : null,
+    budget !== 'all' ? {
+      key: 'budget',
+      label: (lang === 'ar' ? 'الميزانية: ' : 'Budget : ') + (budget === 'low' ? t.catalogue.budgetLow : budget === 'mid' ? t.catalogue.budgetMid : t.catalogue.budgetHigh),
+    } : null,
+    sort !== 'default' ? {
+      key: 'sort',
+      label: (lang === 'ar' ? 'الترتيب: ' : 'Tri : ') + ({
+        price_asc: t.catalogue.prixCroissant,
+        price_desc: t.catalogue.prixDecroissant,
+        year_desc: t.catalogue.anneeRecent,
+        year_asc: t.catalogue.anneeAncien,
+        km_asc: t.catalogue.kmMoins,
+      }[sort] || ''),
+    } : null,
+    showFavorites ? { key: 'favorites', label: lang === 'ar' ? 'المفضلة فقط' : 'Favoris uniquement' } : null,
+  ].filter(Boolean)
+
   function submitCatalogueSearch(event) {
     event.preventDefault()
     if (!search.trim() || loading || stockError) return
@@ -434,6 +457,28 @@ function PublicSiteInner() {
       button.setAttribute('aria-label', isDark ? 'Activer le thème ivoire' : 'Activer le mode sombre')
       button.setAttribute('title', isDark ? 'Thème ivoire' : 'Mode sombre')
     })
+  }
+
+  function removeCatalogueFilter(key) {
+    if (key === 'search') {
+      setSearch('')
+      setSearchSubmitted(false)
+      setSearchFocused(false)
+    } else if (key === 'condition') {
+      setVehicleCondition('all')
+    } else if (key === 'brand') {
+      setBrand('all')
+    } else if (key === 'origin') {
+      setOrigin('all')
+    } else if (key === 'bodyType') {
+      setBodyType('all')
+    } else if (key === 'budget') {
+      setBudget('all')
+    } else if (key === 'sort') {
+      setSort('default')
+    } else if (key === 'favorites') {
+      setShowFavorites(false)
+    }
   }
 
   function resetCatalogueFilters() {
@@ -770,6 +815,27 @@ function PublicSiteInner() {
               <button type="button" className="catalogue-reset-btn" onClick={resetCatalogueFilters}>
                 {t.catalogue.reinitialiser}
               </button>
+            )}
+            {activeFilterChips.length > 0 && (
+              <div
+                className="catalogue-active-filters"
+                role="group"
+                aria-label={lang === 'ar' ? 'عوامل التصفية النشطة' : 'Critères actifs'}
+              >
+                {activeFilterChips.map(chip => (
+                  <button
+                    type="button"
+                    className="catalogue-filter-chip"
+                    key={chip.key}
+                    onClick={() => removeCatalogueFilter(chip.key)}
+                    aria-label={(lang === 'ar' ? 'إزالة ' : 'Retirer ') + chip.label}
+                    title={lang === 'ar' ? 'إزالة هذا المعيار' : 'Retirer ce critère'}
+                  >
+                    <span>{chip.label}</span>
+                    <span className="catalogue-filter-chip-close" aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}
