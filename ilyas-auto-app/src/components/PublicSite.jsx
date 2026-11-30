@@ -57,6 +57,16 @@ function PublicSiteInner() {
     }
   })
   const [showFavorites, setShowFavorites] = useState(false)
+  const [recentViewedIds, setRecentViewedIds] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('hbr_recently_viewed_vehicles') || '[]')
+      return Array.isArray(saved)
+        ? [...new Set(saved.filter(id => typeof id === 'string' || typeof id === 'number').map(String))].slice(0, 6)
+        : []
+    } catch {
+      return []
+    }
+  })
   const [shareFeedback, setShareFeedback] = useState('')
   const [sharedFavoritesStatus, setSharedFavoritesStatus] = useState('')
   const [sellOpen, setSellOpen] = useState(false)
@@ -145,6 +155,31 @@ function PublicSiteInner() {
       console.warn('HBR AUTO favorites storage:', error)
     }
   }, [favoriteIds])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('hbr_recently_viewed_vehicles', JSON.stringify(recentViewedIds))
+    } catch (error) {
+      console.warn('HBR AUTO recent views storage:', error)
+    }
+  }, [recentViewedIds])
+
+  // Enregistre la fiche réellement ouverte, y compris depuis un lien partagé ou l'historique du navigateur.
+  useEffect(() => {
+    if (!openVehicle?.id) return
+    const id = String(openVehicle.id)
+    setRecentViewedIds(current => [id, ...current.filter(savedId => savedId !== id)].slice(0, 6))
+  }, [openVehicle?.id])
+
+  // Retire de l'historique les véhicules qui ne font plus partie du stock public.
+  useEffect(() => {
+    if (loading || stockError) return
+    const stockIds = new Set(vehicles.map(vehicle => String(vehicle.id)))
+    setRecentViewedIds(current => {
+      const next = current.filter(id => stockIds.has(id))
+      return next.length === current.length ? current : next
+    })
+  }, [loading, stockError, vehicles])
 
   // Retire les favoris des véhicules qui ne sont plus présents dans le stock public.
   useEffect(() => {
@@ -293,6 +328,10 @@ function PublicSiteInner() {
     setFavoriteIds(prev => prev.includes(id) ? prev.filter(savedId => savedId !== id) : [...prev, id])
   }
 
+  function clearRecentlyViewed() {
+    setRecentViewedIds([])
+  }
+
   async function shareFavorites() {
     const selected = vehicles.filter(vehicle => favoriteIds.includes(String(vehicle.id)))
     if (selected.length === 0) return
@@ -342,6 +381,9 @@ function PublicSiteInner() {
 
   const searchTerm = normalizeSearchText(search)
   const favoriteVehiclesCount = vehicles.filter(v => favoriteIds.includes(String(v.id))).length
+  const recentlyViewedVehicles = recentViewedIds
+    .map(id => vehicles.find(vehicle => String(vehicle.id) === id))
+    .filter(Boolean)
 
   // Keep suggestions aligned with the same active catalogue facets as the final results.
   const matchesCatalogueFacets = v => {
@@ -942,6 +984,48 @@ function PublicSiteInner() {
               )
             })}
           </div>
+        )}
+
+        {recentlyViewedVehicles.length > 0 && (
+          <section className="recently-viewed-section" aria-labelledby="recently-viewed-title">
+            <div className="recently-viewed-heading">
+              <div>
+                <span className="recently-viewed-eyebrow">{lang === 'ar' ? 'سجل التصفح' : 'VOTRE PARCOURS'}</span>
+                <h3 id="recently-viewed-title">{lang === 'ar' ? 'السيارات التي شاهدتها مؤخرًا' : 'Véhicules consultés récemment'}</h3>
+                <p>{lang === 'ar' ? 'يمكنك العودة بسهولة إلى السيارات التي شاهدتها.' : 'Retrouvez facilement les fiches que vous avez ouvertes.'}</p>
+              </div>
+              <button type="button" className="recently-viewed-clear" onClick={clearRecentlyViewed}>
+                {lang === 'ar' ? 'مسح السجل' : 'Effacer l’historique'}
+              </button>
+            </div>
+            <div className="recently-viewed-list">
+              {recentlyViewedVehicles.map(vehicle => {
+                const condition = getVehicleCondition(vehicle)
+                return (
+                  <button
+                    type="button"
+                    className="recently-viewed-card"
+                    key={vehicle.id}
+                    onClick={() => openVehicleDetail(vehicle)}
+                    aria-label={(lang === 'ar' ? 'فتح ' : 'Revoir ') + [vehicle.marque, vehicle.modele].filter(Boolean).join(' ')}
+                  >
+                    <span className="recently-viewed-image">
+                      <img src={vehicle.img || PLACEHOLDER_IMG} alt="" loading="lazy" />
+                      <span className={`recently-viewed-status ${vehicle.statut === 'vendu' ? 'sold' : vehicle.statut === 'reserve' ? 'reserved' : 'available'}`}>
+                        {statutLabel(vehicle.statut, lang)}
+                      </span>
+                    </span>
+                    <span className="recently-viewed-copy">
+                      <strong>{vehicle.marque}</strong>
+                      <span className="recently-viewed-model">{vehicle.modele}</span>
+                      <span className="recently-viewed-meta">{vehicle.annee || '—'} · {condition === 'occasion' ? t.catalogue.occasion : t.catalogue.neuf}</span>
+                      <b>{fmt(vehicle.prix)}</b>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
         )}
       </section>
 
