@@ -67,6 +67,7 @@ function PublicSiteInner() {
 
   const [search, setSearch] = useState('')
   const [searchSubmitted, setSearchSubmitted] = useState(false)
+  const [searchFocused, setSearchFocused] = useState(false)
   const searchInputRef = useRef(null)
   const [brand, setBrand] = useState('all')
   const [origin, setOrigin] = useState('all')
@@ -341,7 +342,9 @@ function PublicSiteInner() {
 
   const searchTerm = normalizeSearchText(search)
   const favoriteVehiclesCount = vehicles.filter(v => favoriteIds.includes(String(v.id))).length
-  const filtered = vehicles.filter(v => {
+
+  // Keep suggestions aligned with the same active catalogue facets as the final results.
+  const matchesCatalogueFacets = v => {
     if (showFavorites && !favoriteIds.includes(String(v.id))) return false
     const condition = getVehicleCondition(v)
     if (vehicleCondition !== 'all' && condition !== vehicleCondition) return false
@@ -351,10 +354,25 @@ function PublicSiteInner() {
     if (budget === 'low' && v.prix >= 4000000) return false
     if (budget === 'mid' && (v.prix < 4000000 || v.prix > 7000000)) return false
     if (budget === 'high' && v.prix <= 7000000) return false
-    const searchable = normalizeSearchText(`${v.marque} ${v.modele} ${v.carrosserie || ''} ${v.annee || ''}`)
-    if (searchTerm && !searchable.includes(searchTerm)) return false
     return true
+  }
+
+  const filtered = vehicles.filter(v => {
+    if (!matchesCatalogueFacets(v)) return false
+    const searchable = normalizeSearchText(`${v.marque} ${v.modele} ${v.carrosserie || ''} ${v.annee || ''}`)
+    return !searchTerm || searchable.includes(searchTerm)
   })
+
+  const searchSuggestions = searchTerm.length >= 2
+    ? vehicles
+        .filter(v => {
+          if (!matchesCatalogueFacets(v)) return false
+          const searchable = normalizeSearchText(`${v.marque} ${v.modele} ${v.carrosserie || ''} ${v.annee || ''}`)
+          return searchable.includes(searchTerm)
+        })
+        .slice(0, 5)
+    : []
+  const searchSuggestionsVisible = searchFocused && !searchSubmitted && searchTerm.length >= 2 && searchSuggestions.length > 0
 
   const sorted = [...filtered].sort((a, b) => {
     if (sort === 'price_asc') return a.prix - b.prix
@@ -376,11 +394,21 @@ function PublicSiteInner() {
     event.preventDefault()
     if (!search.trim() || loading || stockError) return
     setSearchSubmitted(true)
+    setSearchFocused(false)
+  }
+
+  function selectSearchSuggestion(vehicle) {
+    const nextSearch = [vehicle.marque, vehicle.modele, vehicle.annee].filter(Boolean).join(' ')
+    setSearch(nextSearch)
+    setSearchSubmitted(true)
+    setSearchFocused(false)
+    searchInputRef.current?.blur()
   }
 
   function startNewCatalogueSearch() {
     setSearch('')
     setSearchSubmitted(false)
+    setSearchFocused(true)
     searchInputRef.current?.focus()
   }
 
@@ -411,6 +439,7 @@ function PublicSiteInner() {
   function resetCatalogueFilters() {
     setSearch('')
     setSearchSubmitted(false)
+    setSearchFocused(false)
     setVehicleCondition('all')
     setBrand('all')
     setOrigin('all')
@@ -557,6 +586,18 @@ function PublicSiteInner() {
                 aria-label={t.catalogue.rechercher}
                 placeholder={t.catalogue.rechercher}
                 value={search}
+                aria-controls="catalogue-search-suggestions"
+                onFocus={() => setSearchFocused(true)}
+                onBlur={event => {
+                  const form = event.currentTarget.closest('.catalogue-search-form')
+                  if (!form?.contains(event.relatedTarget)) setSearchFocused(false)
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') {
+                    setSearchFocused(false)
+                    event.currentTarget.blur()
+                  }
+                }}
                 onChange={event => {
                   setSearch(event.target.value)
                   setSearchSubmitted(false)
@@ -583,6 +624,49 @@ function PublicSiteInner() {
                 )}
               </button>
             </div>
+            {searchSuggestionsVisible && (
+              <div
+                id="catalogue-search-suggestions"
+                className="catalogue-search-suggestions"
+                role="group"
+                aria-label={lang === 'ar' ? 'اقتراحات السيارات' : 'Suggestions de véhicules'}
+                onMouseDown={event => event.preventDefault()}
+              >
+                <div className="catalogue-search-suggestions-heading">
+                  <span>{lang === 'ar' ? 'مطابق في المخزون' : 'Correspondances dans le stock'}</span>
+                  <span>{searchSuggestions.length}</span>
+                </div>
+                {searchSuggestions.map(vehicle => (
+                  <button
+                    key={vehicle.id}
+                    type="button"
+                    className="catalogue-search-suggestion"
+                    onClick={() => selectSearchSuggestion(vehicle)}
+                    aria-label={[
+                      vehicle.marque,
+                      vehicle.modele,
+                      vehicle.annee,
+                      fmt(vehicle.prix),
+                      statutLabel(vehicle.statut, lang)
+                    ].filter(Boolean).join(' · ')}
+                  >
+                    <span className="catalogue-search-suggestion-image">
+                      <img src={vehicle.img || PLACEHOLDER_IMG} alt="" loading="lazy" decoding="async" />
+                    </span>
+                    <span className="catalogue-search-suggestion-copy">
+                      <strong>{vehicle.marque} {vehicle.modele}</strong>
+                      <span>{[vehicle.annee, vehicle.carrosserie].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    <span className="catalogue-search-suggestion-meta">
+                      <strong>{fmt(vehicle.prix)}</strong>
+                      <span className={vehicle.statut === 'vendu' ? 'is-sold' : 'is-available'}>
+                        {statutLabel(vehicle.statut, lang)}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
           <button
             type="button"
