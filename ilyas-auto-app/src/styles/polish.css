@@ -2150,8 +2150,22 @@
     gap: 10px;
   }
   .app[data-theme] .recently-viewed-clear { min-height: 32px; }
-  .app[data-theme] .recently-viewed-list { grid-template-columns: 1fr; gap: 7px; }
-  .app[data-theme] .recently-viewed-card { grid-template-columns: 94px minmax(0, 1fr); }
+  .app[data-theme] .recently-viewed-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    padding: 2px 2px 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .app[data-theme] .recently-viewed-card {
+    flex: 0 0 min(84%, 290px);
+    grid-template-columns: 94px minmax(0, 1fr);
+    scroll-snap-align: start;
+  }
   .app[data-theme] .recently-viewed-image { width: 94px; }
 }
 @media (prefers-reduced-motion: reduce) {
