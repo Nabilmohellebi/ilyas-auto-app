@@ -126,7 +126,7 @@ function getEmbedUrl(url) {
   return { type: 'external', src: url }
 }
 
-export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchange, shopName = 'Nabil Auto', whatsapp }) {
+export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchange, onOpenVehicle, stockVehicles = [], shopName = 'Nabil Auto', whatsapp }) {
   const { lang, t } = useLang()
   const images = Array.isArray(v.images) && v.images.length > 0 ? v.images : (v.img ? [{ url: v.img }] : [])
   const gallery = Array.isArray(v.images_gallery) ? v.images_gallery : []
@@ -141,6 +141,35 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
   const specs = sortEquipment(v.specs)
   const technicalSpecs = sortTechnicalSpecs(v.technical_specs)
   const vehicleCondition = v.etat_vehicule || (Number(v.km || 0) > 0 ? 'occasion' : 'neuf')
+  const relatedVehicles = [...(Array.isArray(stockVehicles) ? stockVehicles : [])]
+    .filter(vehicle => (
+      String(vehicle?.id) !== String(v.id) &&
+      vehicle?.is_active !== false &&
+      vehicle?.statut === 'disponible'
+    ))
+    .map(vehicle => {
+      const condition = vehicle.etat_vehicule || (Number(vehicle.km || 0) > 0 ? 'occasion' : 'neuf')
+      const price = Number(vehicle.prix)
+      const currentPrice = Number(v.prix)
+      const priceDifference = Number.isFinite(price) && price > 0 && Number.isFinite(currentPrice) && currentPrice > 0
+        ? Math.abs(price - currentPrice) / currentPrice
+        : 1
+      let score = 0
+      if (vehicle.marque && vehicle.marque === v.marque) score += 5
+      if (vehicle.carrosserie && vehicle.carrosserie === v.carrosserie) score += 3
+      if (condition === vehicleCondition) score += 2
+      if (priceDifference <= 0.15) score += 5
+      else if (priceDifference <= 0.3) score += 3
+      else if (priceDifference <= 0.5) score += 1
+      return { vehicle, score, priceDifference }
+    })
+    .sort((a, b) => (
+      b.score - a.score ||
+      a.priceDifference - b.priceDifference ||
+      Number(b.vehicle.annee || 0) - Number(a.vehicle.annee || 0)
+    ))
+    .slice(0, 4)
+    .map(entry => entry.vehicle)
   const vehiclePageUrl = new URL('/api/vehicle-share', window.location.origin)
   vehiclePageUrl.searchParams.set('id', String(v.id))
   const vehicleUrl = vehiclePageUrl.href
@@ -349,6 +378,43 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
 
           {shouldShowFinancing && <FinancingCalculator prix={v.prix} />}
         </div>
+      )}
+
+      {relatedVehicles.length > 0 && (
+        <section className="vd-related-section" aria-labelledby="vd-related-title">
+          <div className="vd-related-heading">
+            <div className="vd-section-kicker">{lang === 'ar' ? 'اقتراحات مختارة' : 'SÉLECTION POUR VOUS'}</div>
+            <h2 id="vd-related-title">{lang === 'ar' ? 'سيارات قد تعجبك' : 'Vous aimerez aussi'}</h2>
+            <p>{lang === 'ar' ? 'اكتشف سيارات أخرى متوفرة وقريبة من اختيارك.' : 'Découvrez d’autres véhicules disponibles, proches de votre sélection.'}</p>
+          </div>
+          <div className="vd-related-grid">
+            {relatedVehicles.map(vehicle => {
+              const condition = vehicle.etat_vehicule || (Number(vehicle.km || 0) > 0 ? 'occasion' : 'neuf')
+              const conditionLabel = condition === 'occasion' ? t.catalogue.occasion : t.catalogue.neuf
+              const vehicleName = [vehicle.marque, vehicle.modele].filter(Boolean).join(' ')
+              return (
+                <button
+                  type="button"
+                  className="vd-related-card"
+                  key={vehicle.id}
+                  onClick={() => onOpenVehicle?.(vehicle)}
+                  aria-label={(lang === 'ar' ? 'عرض ' : 'Voir la fiche de ') + vehicleName}
+                >
+                  <span className="vd-related-image">
+                    <img src={vehicle.img || PLACEHOLDER_IMG} alt="" loading="lazy" />
+                    <span className={`vd-related-condition ${condition === 'occasion' ? 'used' : 'new'}`}>{conditionLabel}</span>
+                  </span>
+                  <span className="vd-related-copy">
+                    <strong>{vehicle.marque}</strong>
+                    <span className="vd-related-model">{vehicle.modele}</span>
+                    <span className="vd-related-meta">{vehicle.annee || '—'}{Number(vehicle.km) > 0 ? ' · ' + Number(vehicle.km).toLocaleString(lang === 'ar' ? 'ar-DZ' : 'fr-FR') + ' km' : ''}</span>
+                    <b>{fmt(vehicle.prix)}</b>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
       )}
 
       <div className="vd-bottom">
