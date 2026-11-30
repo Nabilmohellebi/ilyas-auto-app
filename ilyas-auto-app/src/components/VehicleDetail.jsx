@@ -358,17 +358,21 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
           {images.length > 0 ? (
             <div className="vd-photo-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
               <img
+                ref={galleryZoomRef}
                 className="vd-photo-image"
                 src={images[idx]?.url || PLACEHOLDER_IMG}
                 alt={`${v.marque} ${v.modele}`}
-                draggable={false}
-              />
-              <button
-                type="button"
-                ref={galleryZoomRef}
-                className="vd-photo-zoom"
-                onClick={() => setLb(true)}
+                role="button"
+                tabIndex={0}
                 aria-label={lang === 'ar' ? 'تكبير الصورة' : 'Agrandir la photo'}
+                onClick={() => setLb(true)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setLb(true)
+                  }
+                }}
+                draggable={false}
               />
               {images.length > 1 && <>
                 <button type="button" className="vd-arrow left" onClick={prev} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
