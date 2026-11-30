@@ -2812,3 +2812,50 @@ input, select, textarea { font-family: var(--fb); outline: none; }
   .plate-branding-primary { grid-column: 1 / -1; grid-row: 1; }
   .plate-branding-secondary, .plate-branding-plain { grid-row: 2; }
 }
+
+
+
+/* Comparison selection: clear control matches the active showroom theme. */
+.app[data-theme] .cmp-float-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.app[data-theme] .cmp-clear-btn {
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--theme-border) !important;
+  border-radius: 999px;
+  background: var(--theme-surface-raised) !important;
+  color: var(--theme-text) !important;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.app[data-theme] .cmp-clear-btn:hover {
+  border-color: var(--public-accent) !important;
+  transform: translateY(-1px);
+}
+.app[data-theme] .cmp-clear-btn:focus-visible {
+  outline: 2px solid var(--public-accent) !important;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .app[data-theme] .cmp-float-bar {
+    align-items: stretch;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .app[data-theme] .cmp-float-actions {
+    width: 100%;
+  }
+  .app[data-theme] .cmp-float-actions .btn-hero-primary {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-theme] .cmp-clear-btn { transition: none; }
+}
