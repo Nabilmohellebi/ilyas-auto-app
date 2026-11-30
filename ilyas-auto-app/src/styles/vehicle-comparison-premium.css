@@ -1,0 +1,302 @@
+/* Nabil Auto — premium vehicle comparison.
+   Presentation-only: comparison data, selection, focus handling and keyboard behavior remain unchanged. */
+
+.app[data-theme] .cmp-ov {
+  padding: clamp(12px, 2vw, 26px) !important;
+  background:
+    radial-gradient(ellipse at 16% 5%, var(--public-accent-soft), transparent 34rem),
+    rgba(5, 8, 12, .72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.app[data-theme] .cmp-box {
+  width: min(1160px, 100%) !important;
+  max-height: min(92dvh, 980px) !important;
+  border: 1px solid var(--ios-glass-border) !important;
+  border-radius: 28px !important;
+  background: var(--ios-glass-strong) !important;
+  box-shadow: 0 30px 100px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(28px) saturate(165%);
+}
+.app[data-theme] .cmp-hdr {
+  position: relative;
+  padding: 22px 26px 19px !important;
+  border-bottom: 1px solid var(--ios-glass-border) !important;
+  background:
+    linear-gradient(115deg, var(--public-accent-soft), transparent 68%),
+    var(--theme-surface) !important;
+}
+.app[data-theme] .cmp-hdr::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 26px;
+  bottom: -1px;
+  width: 54px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--public-accent);
+}
+.app[data-theme] .cmp-hdr h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--theme-text) !important;
+  font-size: clamp(20px, 2.4vw, 25px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -.045em;
+}
+.app[data-theme] .cmp-heading-copy p {
+  max-width: 620px;
+  margin-top: 7px !important;
+  color: var(--theme-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+}
+.app[data-theme] .cmp-hdr .btn-close {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--ios-glass-border) !important;
+  background: var(--theme-surface-raised) !important;
+  color: var(--theme-text) !important;
+  box-shadow: var(--ios-shadow);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.app[data-theme] .cmp-hdr .btn-close:hover {
+  transform: rotate(4deg);
+  border-color: var(--public-accent) !important;
+  background: var(--public-accent-soft) !important;
+}
+
+.app[data-theme] .cmp-scroll {
+  padding: 16px 22px 20px !important;
+  background: var(--theme-surface) !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border) transparent;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.app[data-theme] .cmp-table {
+  min-width: max-content;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+.app[data-theme] .cmp-table caption {
+  padding: 0 0 13px !important;
+  color: var(--theme-muted) !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.app[data-theme] .cmp-table th,
+.app[data-theme] .cmp-table td {
+  padding: 13px 15px !important;
+  border-bottom: 1px solid var(--theme-border) !important;
+  background: var(--theme-surface-raised) !important;
+  color: var(--theme-text) !important;
+  font-size: 12px !important;
+  font-weight: 650;
+  text-align: center;
+  vertical-align: middle;
+  transition: background .18s ease, border-color .18s ease;
+}
+.app[data-theme] .cmp-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  min-width: 172px;
+  padding: 15px 12px 17px !important;
+  border-bottom: 1px solid var(--ios-glass-border) !important;
+  background: var(--theme-surface) !important;
+  vertical-align: top;
+}
+.app[data-theme] .cmp-table .cmp-label-col {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  min-width: 138px;
+  background: var(--theme-surface) !important;
+  color: var(--theme-muted) !important;
+  text-align: start !important;
+  font-size: 11px !important;
+  font-weight: 850 !important;
+  letter-spacing: .01em;
+}
+.app[data-theme] .cmp-table thead .cmp-label-col { z-index: 4; }
+.app[data-theme] .cmp-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--theme-surface-raised) 90%, var(--public-accent-soft)) !important;
+}
+.app[data-theme] .cmp-table tbody tr:hover td {
+  background: var(--public-accent-soft) !important;
+}
+.app[data-theme] .cmp-table tbody tr:last-child th,
+.app[data-theme] .cmp-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.app[data-theme] .cmp-veh-card-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+}
+.app[data-theme] .cmp-veh-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 142px;
+  padding: 7px !important;
+  border: 1px solid transparent !important;
+  border-radius: 19px !important;
+  background: transparent !important;
+  color: var(--theme-text) !important;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.app[data-theme] .cmp-veh-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ios-glass-border) !important;
+  background: var(--ios-glass) !important;
+  box-shadow: var(--ios-shadow);
+}
+.app[data-theme] .cmp-veh-card img {
+  display: block;
+  width: 148px !important;
+  height: 98px !important;
+  object-fit: cover;
+  border: 1px solid var(--ios-glass-border);
+  border-radius: 15px !important;
+  background: var(--theme-surface-raised);
+  box-shadow: 0 7px 19px rgba(0,0,0,.12);
+}
+.app[data-theme] .cmp-veh-name {
+  color: var(--theme-text) !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  letter-spacing: -.01em;
+}
+.app[data-theme] .cmp-veh-model {
+  color: var(--theme-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.app[data-theme] .cmp-veh-open-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 4px 9px;
+  border: 1px solid var(--ios-glass-border);
+  border-radius: 999px;
+  background: var(--ios-glass);
+  color: var(--public-accent) !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+}
+.app[data-theme] .cmp-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 200px;
+}
+.app[data-theme] .cmp-highlight-badge {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px !important;
+  border: 1px solid color-mix(in srgb, var(--public-accent) 32%, transparent) !important;
+  border-radius: 999px !important;
+  background: var(--public-accent-soft) !important;
+  color: var(--public-accent) !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.app[data-theme] .cmp-price-cell {
+  color: var(--public-accent) !important;
+  font-size: 13px !important;
+  font-weight: 950 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.015em;
+}
+.app[data-theme] .cmp-highlight-cell {
+  background: var(--public-accent-soft) !important;
+  color: var(--theme-text) !important;
+  font-weight: 900 !important;
+}
+.app[data-theme] .cmp-highlight-check {
+  width: 18px !important;
+  height: 18px !important;
+  margin-inline-start: 7px !important;
+  background: var(--public-accent) !important;
+  color: var(--public-accent-ink) !important;
+  font-size: 10px !important;
+  font-weight: 950;
+}
+.app[data-theme] .cmp-footnote {
+  padding: 2px 22px 17px !important;
+  color: var(--theme-muted) !important;
+  background: var(--theme-surface) !important;
+  font-size: 10px !important;
+  line-height: 1.6;
+}
+
+.app[data-theme] .cmp-veh-card:focus-visible,
+.app[data-theme] .cmp-hdr .btn-close:focus-visible,
+.app[data-theme] .cmp-scroll:focus-visible {
+  outline: 3px solid var(--public-accent) !important;
+  outline-offset: 3px !important;
+}
+
+@media (max-width: 760px) {
+  .app[data-theme] .cmp-ov {
+    align-items: flex-end !important;
+    padding: 7px !important;
+  }
+  .app[data-theme] .cmp-box {
+    width: 100% !important;
+    max-height: min(94dvh, 920px) !important;
+    border-radius: 24px 24px 13px 13px !important;
+  }
+  .app[data-theme] .cmp-hdr { padding: 17px 17px 15px !important; }
+  .app[data-theme] .cmp-hdr::after { inset-inline-start: 17px; }
+  .app[data-theme] .cmp-scroll { padding: 9px 9px 13px !important; }
+  .app[data-theme] .cmp-table thead th { min-width: 148px; padding: 12px 8px 14px !important; }
+  .app[data-theme] .cmp-table .cmp-label-col { min-width: 105px; }
+  .app[data-theme] .cmp-table th,
+  .app[data-theme] .cmp-table td { padding: 10px 9px !important; font-size: 11px !important; }
+  .app[data-theme] .cmp-veh-card { min-width: 128px; padding: 4px !important; border-radius: 15px !important; }
+  .app[data-theme] .cmp-veh-card img { width: 120px !important; height: 80px !important; border-radius: 12px !important; }
+  .app[data-theme] .cmp-highlights { max-width: 145px; }
+  .app[data-theme] .cmp-highlight-badge { font-size: 8px !important; padding: 4px 6px !important; }
+  .app[data-theme] .cmp-footnote { padding: 0 14px 14px !important; }
+}
+
+@media (max-width: 380px) {
+  .app[data-theme] .cmp-hdr { padding-inline: 13px !important; }
+  .app[data-theme] .cmp-hdr::after { inset-inline-start: 13px; }
+  .app[data-theme] .cmp-scroll { padding-inline: 5px !important; }
+  .app[data-theme] .cmp-table .cmp-label-col { min-width: 94px; }
+  .app[data-theme] .cmp-table thead th { min-width: 135px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app[data-theme] .cmp-hdr .btn-close,
+  .app[data-theme] .cmp-veh-card,
+  .app[data-theme] .cmp-table th,
+  .app[data-theme] .cmp-table td {
+    transition: none !important;
+  }
+  .app[data-theme] .cmp-veh-card:hover,
+  .app[data-theme] .cmp-hdr .btn-close:hover {
+    transform: none !important;
+  }
+}
