@@ -5,6 +5,7 @@ import { useLang } from '../i18n/LangContext'
 
 export default function VehicleCompare({ vehicles = [], onClose, onOpenVehicle }) {
   const { lang, t, rtl } = useLang()
+  const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
   const closeRef = useRef(onClose)
 
@@ -13,24 +14,67 @@ export default function VehicleCompare({ vehicles = [], onClose, onOpenVehicle }
   }, [onClose])
 
   useEffect(() => {
+    const dialog = dialogRef.current
     const previousFocus = document.activeElement
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeButtonRef.current?.focus()
+    closeButtonRef.current?.focus({ preventScroll: true })
+
+    function getFocusableElements() {
+      if (!dialog) return []
+      return [...dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(element => (
+        !element.hidden &&
+        element.getAttribute('aria-hidden') !== 'true' &&
+        element.getAttribute('disabled') === null &&
+        element.getClientRects().length > 0
+      ))
+    }
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault()
         closeRef.current?.()
+        return
+      }
+
+      if (event.key !== 'Tab' || !dialog) return
+
+      const focusable = getFocusableElements()
+      if (focusable.length === 0) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const focusIsInside = dialog.contains(document.activeElement)
+
+      if (event.shiftKey && (!focusIsInside || document.activeElement === first)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (!focusIsInside || document.activeElement === last)) {
+        event.preventDefault()
+        first.focus()
       }
     }
 
-    window.addEventListener('keydown', handleKeyDown)
+    function handleFocusIn(event) {
+      if (dialog && !dialog.contains(event.target)) {
+        closeButtonRef.current?.focus({ preventScroll: true })
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown, true)
+    document.addEventListener('focusin', handleFocusIn, true)
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('keydown', handleKeyDown, true)
+      document.removeEventListener('focusin', handleFocusIn, true)
       document.body.style.overflow = previousOverflow
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
-        previousFocus.focus()
+        previousFocus.focus({ preventScroll: true })
       }
     }
   }, [])
@@ -109,7 +153,15 @@ export default function VehicleCompare({ vehicles = [], onClose, onOpenVehicle }
     <div className="cmp-ov" dir={rtl ? 'rtl' : 'ltr'} onMouseDown={event => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section className="cmp-box" role="dialog" aria-modal="true" aria-labelledby="cmp-title" aria-describedby="cmp-description">
+      <section
+        ref={dialogRef}
+        className="cmp-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cmp-title"
+        aria-describedby="cmp-description"
+        tabIndex={-1}
+      >
         <div className="cmp-hdr">
           <div className="cmp-heading-copy">
             <h2 id="cmp-title">⚖️ {t.compare.titre}</h2>
