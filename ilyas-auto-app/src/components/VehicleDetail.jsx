@@ -133,12 +133,14 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
   const [shareStatus, setShareStatus] = useState('')
   const [idx, setIdx] = useState(0)
   const [lb, setLb] = useState(false)
-  const touchX = useRef(null)
   const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
   const galleryZoomRef = useRef(null)
   const lightboxCloseRef = useRef(null)
   const previousLightboxState = useRef(false)
+  const swipeStartRef = useRef(null)
+  const ignoreSwipeClickRef = useRef(false)
+  const galleryNavigationRef = useRef({ next: () => {}, prev: () => {} })
   const onCloseRef = useRef(onClose)
   const lightboxOpenRef = useRef(lb)
   onCloseRef.current = onClose
@@ -180,6 +182,14 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     }
 
     function handleDialogKeyDown(event) {
+      if (lightboxOpenRef.current && galleryNavigationRef.current.imageCount > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault()
+        const navigation = galleryNavigationRef.current
+        if (event.key === 'ArrowRight') navigation.next()
+        else navigation.prev()
+        return
+      }
+
       if (event.key === 'Escape') {
         event.preventDefault()
         if (lightboxOpenRef.current) {
@@ -299,8 +309,67 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
         : `Bonjour ${shopName}, je suis intéressé(e) par la ${v.marque} ${v.modele} (${v.annee}) affichée à ${fmt(v.prix)}. Pouvez-vous me confirmer sa disponibilité et me donner plus d’informations ?\nFiche : ${vehicleUrl}`)
   const whatsappHref = waLink(whatsappMessage, whatsapp)
 
-  function next() { setIdx(i => (i + 1) % images.length) }
-  function prev() { setIdx(i => (i - 1 + images.length) % images.length) }
+  function next() {
+    if (images.length < 2) return
+    setIdx(current => (current + 1) % images.length)
+  }
+  function prev() {
+    if (images.length < 2) return
+    setIdx(current => (current - 1 + images.length) % images.length)
+  }
+
+  galleryNavigationRef.current = { next, prev, imageCount: images.length }
+
+  // Pointer Events unifient le balayage tactile sur mobile et les stylets,
+  // sans transformer un appui sur les flèches ou les miniatures en swipe.
+  function handleGalleryPointerDown(event) {
+    if (!event.isPrimary || event.pointerType === 'mouse') return
+    if (event.target instanceof Element && event.target.closest('button')) return
+    swipeStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+    }
+  }
+
+  function handleGalleryPointerUp(event) {
+    const start = swipeStartRef.current
+    swipeStartRef.current = null
+    if (!start || start.pointerId !== event.pointerId) return
+
+    const deltaX = event.clientX - start.x
+    const deltaY = event.clientY - start.y
+    const isHorizontalSwipe = Math.abs(deltaX) >= 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2
+    if (!isHorizontalSwipe || images.length < 2) return
+
+    // Some browsers still synthesize a click after a touch gesture. Ignore
+    // that click so a swipe never accidentally opens or closes the lightbox.
+    ignoreSwipeClickRef.current = true
+    window.setTimeout(() => { ignoreSwipeClickRef.current = false }, 500)
+    if (deltaX < 0) next()
+    else prev()
+  }
+
+  function handleGalleryPointerCancel() {
+    swipeStartRef.current = null
+  }
+
+  function handlePhotoClick() {
+    if (ignoreSwipeClickRef.current) {
+      ignoreSwipeClickRef.current = false
+      return
+    }
+    setLb(true)
+  }
+
+  function handleLightboxClick(event) {
+    if (ignoreSwipeClickRef.current) {
+      ignoreSwipeClickRef.current = false
+      event.stopPropagation()
+      return
+    }
+    if (event.target === event.currentTarget) setLb(false)
+  }
 
   async function shareVehicle() {
     const link = new URL('/api/vehicle-share', window.location.origin)
@@ -327,13 +396,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     }
   }
 
-  function onTouchStart(e) { touchX.current = e.touches[0].clientX }
-  function onTouchEnd(e) {
-    if (touchX.current === null || images.length < 2) return
-    const dx = e.changedTouches[0].clientX - touchX.current
-    if (Math.abs(dx) > 40) { dx < 0 ? next() : prev() }
-    touchX.current = null
-  }
+
 
   return (
     <div
@@ -356,7 +419,12 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
       <div className="vd-layout">
         <div className="vd-gallery-col">
           {images.length > 0 ? (
-            <div className="vd-photo-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div
+              className="vd-photo-stage"
+              onPointerDown={handleGalleryPointerDown}
+              onPointerUp={handleGalleryPointerUp}
+              onPointerCancel={handleGalleryPointerCancel}
+            >
               <img
                 ref={galleryZoomRef}
                 className="vd-photo-image"
@@ -365,7 +433,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
                 role="button"
                 tabIndex={0}
                 aria-label={lang === 'ar' ? 'تكبير الصورة' : 'Agrandir la photo'}
-                onClick={() => setLb(true)}
+                onClick={handlePhotoClick}
                 onKeyDown={event => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
@@ -375,15 +443,15 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
                 draggable={false}
               />
               {images.length > 1 && <>
-                <button type="button" className="vd-arrow left" onClick={prev} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
-                <button type="button" className="vd-arrow right" onClick={next} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
+                <button type="button" className="vd-arrow left" onClick={event => { event.preventDefault(); event.stopPropagation(); prev() }} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'} title={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
+                <button type="button" className="vd-arrow right" onClick={event => { event.preventDefault(); event.stopPropagation(); next() }} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'} title={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
                 <div className="vd-dots" role="group" aria-label={lang === 'ar' ? 'اختيار الصورة' : 'Choisir une photo'}>
                   {images.map((_, i) => (
                     <button
                       type="button"
                       key={i}
                       className={`vd-dot ${i === idx ? 'active' : ''}`}
-                      onClick={() => setIdx(i)}
+                      onClick={event => { event.stopPropagation(); setIdx(i) }}
                       aria-label={lang === 'ar' ? `الصورة ${i + 1}` : `Photo ${i + 1}`}
                       aria-pressed={i === idx}
                     />
@@ -608,12 +676,15 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ar' ? 'عارض صور السيارة' : 'Visionneuse des photos du véhicule'}
-          onClick={() => setLb(false)}
+          onClick={handleLightboxClick}
+          onPointerDown={handleGalleryPointerDown}
+          onPointerUp={handleGalleryPointerUp}
+          onPointerCancel={handleGalleryPointerCancel}
         >
-          <img src={images[idx]?.url} alt="" onClick={e => e.stopPropagation()} />
+          <img src={images[idx]?.url} alt="" draggable={false} onClick={event => event.stopPropagation()} />
           {images.length > 1 && <>
-            <button type="button" className="vd-arrow left" onClick={e => { e.stopPropagation(); prev() }} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
-            <button type="button" className="vd-arrow right" onClick={e => { e.stopPropagation(); next() }} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
+            <button type="button" className="vd-arrow left" onClick={event => { event.preventDefault(); event.stopPropagation(); prev() }} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'} title={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
+            <button type="button" className="vd-arrow right" onClick={event => { event.preventDefault(); event.stopPropagation(); next() }} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'} title={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
           </>}
           <button
             type="button"
