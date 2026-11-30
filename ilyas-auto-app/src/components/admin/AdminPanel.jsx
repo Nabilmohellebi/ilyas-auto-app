@@ -56,6 +56,18 @@ const ADMIN_NAV_GROUPS = [
 
 function statutOf(key) { return STATUTS.find(s => s.key === key) || STATUTS[0] }
 
+function vehicleImageUrls(vehicle) {
+  let images = vehicle?.images
+  if (typeof images === 'string') {
+    try { images = JSON.parse(images) } catch { images = [images] }
+  }
+  const candidates = [vehicle?.img, ...(Array.isArray(images) ? images : [])]
+  return candidates
+    .map(image => typeof image === 'string' ? image : image?.url)
+    .filter(url => typeof url === 'string' && url.trim())
+}
+
+
 function formatAppointmentTime(value) {
   return new Date(value).toLocaleTimeString('fr-FR', {
     timeZone: 'Africa/Algiers',
@@ -1300,6 +1312,17 @@ export default function AdminPanel({ onLogout, onToast }) {
     const count = vehicles.filter(v => v.statut === status.key).length
     return { ...status, count, percent: vehicles.length ? Math.round(count / vehicles.length * 100) : 0 }
   })
+
+  const catalogueQualityVehicles = vehicles
+    .filter(vehicle => vehicle.is_active !== false)
+    .map(vehicle => {
+      const issues = []
+      if (vehicleImageUrls(vehicle).length === 0) issues.push('Photo principale')
+      if (!String(vehicle.description || '').trim()) issues.push('Présentation')
+      return { vehicle, issues }
+    })
+    .filter(entry => entry.issues.length > 0)
+    .sort((a, b) => b.issues.length - a.issues.length)
   const recentReservations = [...reservations]
     .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
     .slice(0, 5)
@@ -1671,6 +1694,69 @@ export default function AdminPanel({ onLogout, onToast }) {
                 )}
               </section>
             </div>
+
+            <section className="adm-overview-card adm-quality-card" aria-labelledby="adm-quality-title">
+              <div className="adm-panel-heading adm-quality-heading">
+                <div>
+                  <span className="adm-eyebrow">QUALITÉ DU CATALOGUE</span>
+                  <h3 id="adm-quality-title">Annonces à compléter</h3>
+                  <p>Les véhicules visibles sur le site qui méritent une petite mise à jour.</p>
+                </div>
+                <span className="adm-quality-count" aria-label={catalogueQualityVehicles.length + ' fiche(s) à compléter'}>
+                  {catalogueQualityVehicles.length}
+                </span>
+              </div>
+
+              {loading ? (
+                <div className="adm-quality-empty">Analyse du stock en cours…</div>
+              ) : catalogueQualityVehicles.length === 0 ? (
+                <div className="adm-quality-empty">
+                  <span aria-hidden="true">✓</span>
+                  <div><strong>Le catalogue est bien renseigné.</strong><small>Aucune photo principale ou présentation manquante parmi les annonces visibles.</small></div>
+                </div>
+              ) : (
+                <>
+                  <div className="adm-quality-list">
+                    {catalogueQualityVehicles.slice(0, 4).map(({ vehicle, issues }) => {
+                      const imageUrl = vehicleImageUrls(vehicle)[0]
+                      const vehicleLabel = [vehicle.marque, vehicle.modele].filter(Boolean).join(' ') || 'Véhicule'
+                      return (
+                        <article className="adm-quality-row" key={vehicle.id}>
+                          <div className="adm-quality-thumb">
+                            {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : <span aria-hidden="true">🚗</span>}
+                          </div>
+                          <div className="adm-quality-copy">
+                            <strong>{vehicleLabel}</strong>
+                            <span>{vehicle.annee || 'Année non précisée'} · {vehicle.etat_vehicule === 'occasion' ? 'Occasion' : 'Neuf'}</span>
+                            <div className="adm-quality-tags">
+                              {issues.map(issue => (
+                                <span key={issue}>{issue === 'Photo principale' ? 'Photo manquante' : 'Présentation manquante'}</span>
+                              ))}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="adm-quality-edit"
+                            aria-label={'Modifier ' + vehicleLabel}
+                            onClick={() => {
+                              setTab(vehicle.etat_vehicule === 'occasion' ? 'vehicules-occasion' : 'vehicules-neufs')
+                              setEditVeh(vehicle)
+                            }}
+                          >
+                            Modifier <span aria-hidden="true">→</span>
+                          </button>
+                        </article>
+                      )
+                    })}
+                  </div>
+                  {catalogueQualityVehicles.length > 4 && (
+                    <p className="adm-quality-more">
+                      + {catalogueQualityVehicles.length - 4} autre(s) fiche(s) à enrichir dans le stock.
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
           </section>
         )}
 
