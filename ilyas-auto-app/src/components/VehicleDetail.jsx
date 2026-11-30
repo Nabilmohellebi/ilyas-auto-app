@@ -152,6 +152,33 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     document.body.style.overflow = 'hidden'
     closeButtonRef.current?.focus({ preventScroll: true })
 
+    function getFocusScope() {
+      if (!dialog) return null
+      return lightboxOpenRef.current
+        ? (dialog.querySelector('.vd-lightbox') || dialog)
+        : dialog
+    }
+
+    function getFocusableElements(scope) {
+      if (!scope) return []
+      return [...scope.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(element => (
+        !element.hidden &&
+        element.getAttribute('aria-hidden') !== 'true' &&
+        element.getAttribute('disabled') === null &&
+        element.getClientRects().length > 0
+      ))
+    }
+
+    function focusDialogEntry() {
+      if (lightboxOpenRef.current) {
+        lightboxCloseRef.current?.focus({ preventScroll: true })
+      } else {
+        closeButtonRef.current?.focus({ preventScroll: true })
+      }
+    }
+
     function handleDialogKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -165,16 +192,8 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
 
       if (event.key !== 'Tab' || !dialog) return
 
-      const focusScope = lightboxOpenRef.current
-        ? (dialog.querySelector('.vd-lightbox') || dialog)
-        : dialog
-      const focusable = [...focusScope.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter(element => (
-        !element.hidden &&
-        element.getAttribute('aria-hidden') !== 'true' &&
-        element.getClientRects().length > 0
-      ))
+      const focusScope = getFocusScope()
+      const focusable = getFocusableElements(focusScope)
 
       if (focusable.length === 0) {
         event.preventDefault()
@@ -184,18 +203,29 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
 
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+      const focusIsInside = focusScope.contains(document.activeElement)
+
+      if (event.shiftKey && (!focusIsInside || document.activeElement === first || document.activeElement === dialog)) {
         event.preventDefault()
         last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (!focusIsInside || document.activeElement === last)) {
         event.preventDefault()
         first.focus()
       }
     }
 
-    document.addEventListener('keydown', handleDialogKeyDown)
+    function handleFocusIn(event) {
+      const focusScope = getFocusScope()
+      if (focusScope && !focusScope.contains(event.target)) {
+        focusDialogEntry()
+      }
+    }
+
+    document.addEventListener('keydown', handleDialogKeyDown, true)
+    document.addEventListener('focusin', handleFocusIn, true)
     return () => {
-      document.removeEventListener('keydown', handleDialogKeyDown)
+      document.removeEventListener('keydown', handleDialogKeyDown, true)
+      document.removeEventListener('focusin', handleFocusIn, true)
       document.body.style.overflow = previousBodyOverflow
       if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
         previouslyFocused.focus({ preventScroll: true })
@@ -217,6 +247,9 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     setIdx(0)
     setLb(false)
     setShareStatus('')
+    // The previous vehicle's related-card button disappears on a vehicle switch.
+    // Move focus to a stable control in the new vehicle sheet instead of the page behind it.
+    closeButtonRef.current?.focus({ preventScroll: true })
   }, [v.id])
 
   const disc = v.prix_old && v.prix_old > v.prix ? Math.round(100 - (v.prix / v.prix_old) * 100) : 0
