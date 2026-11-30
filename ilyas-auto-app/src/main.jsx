@@ -6,6 +6,7 @@ import './styles/premium.css'
 import './styles/polish.css'
 import './styles/theme-refinement.css'
 import './styles/visual-polish.css'
+import './styles/visual-refresh.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
