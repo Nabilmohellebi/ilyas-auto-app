@@ -136,6 +136,9 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
   const touchX = useRef(null)
   const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
+  const galleryZoomRef = useRef(null)
+  const lightboxCloseRef = useRef(null)
+  const previousLightboxState = useRef(false)
   const onCloseRef = useRef(onClose)
   const lightboxOpenRef = useRef(lb)
   onCloseRef.current = onClose
@@ -162,7 +165,10 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
 
       if (event.key !== 'Tab' || !dialog) return
 
-      const focusable = [...dialog.querySelectorAll(
+      const focusScope = lightboxOpenRef.current
+        ? (dialog.querySelector('.vd-lightbox') || dialog)
+        : dialog
+      const focusable = [...focusScope.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )].filter(element => (
         !element.hidden &&
@@ -196,6 +202,15 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (lb) {
+      lightboxCloseRef.current?.focus({ preventScroll: true })
+    } else if (previousLightboxState.current) {
+      galleryZoomRef.current?.focus({ preventScroll: true })
+    }
+    previousLightboxState.current = lb
+  }, [lb])
 
   // Réinitialise la galerie lorsqu'on passe directement à un autre véhicule dans la même fiche.
   useEffect(() => {
@@ -311,6 +326,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
             <div className="vd-gallery" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
               <button
                 type="button"
+                ref={galleryZoomRef}
                 className="vd-gallery-zoom"
                 onClick={() => setLb(true)}
                 aria-label={lang === 'ar' ? 'تكبير الصورة' : 'Agrandir la photo'}
@@ -546,7 +562,13 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
       </div>
 
       {lb && images.length > 0 && (
-        <div className="vd-lightbox" onClick={() => setLb(false)}>
+        <div
+          className="vd-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ar' ? 'عارض صور السيارة' : 'Visionneuse des photos du véhicule'}
+          onClick={() => setLb(false)}
+        >
           <img src={images[idx]?.url} alt="" onClick={e => e.stopPropagation()} />
           {images.length > 1 && <>
             <button type="button" className="vd-arrow left" onClick={e => { e.stopPropagation(); prev() }} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
@@ -554,6 +576,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
           </>}
           <button
             type="button"
+            ref={lightboxCloseRef}
             className="btn-close"
             onClick={() => setLb(false)}
             aria-label={lang === 'ar' ? 'إغلاق معرض الصور' : 'Fermer la visionneuse'}
