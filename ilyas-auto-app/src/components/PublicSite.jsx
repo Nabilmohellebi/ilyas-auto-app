@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from '../supabase'
 import { fmt, waLink } from '../utils/notify'
 import { ORIGINS, flagURI, PLACEHOLDER_IMG, BODY_TYPES } from '../data/vehicles-data'
@@ -66,6 +66,8 @@ function PublicSiteInner() {
   const publicTheme = (() => { try { return window.localStorage.getItem('hbr_public_theme') === 'dark' ? 'dark' : 'ivory' } catch { return 'ivory' } })()
 
   const [search, setSearch] = useState('')
+  const [searchSubmitted, setSearchSubmitted] = useState(false)
+  const searchInputRef = useRef(null)
   const [brand, setBrand] = useState('all')
   const [origin, setOrigin] = useState('all')
   const [bodyType, setBodyType] = useState('all')
@@ -370,6 +372,18 @@ function PublicSiteInner() {
   const activeAdvancedFilterCount = [brand, origin, bodyType, budget, sort]
     .filter(value => value !== 'all' && value !== 'default').length
 
+  function submitCatalogueSearch(event) {
+    event.preventDefault()
+    if (!search.trim() || loading || stockError) return
+    setSearchSubmitted(true)
+  }
+
+  function startNewCatalogueSearch() {
+    setSearch('')
+    setSearchSubmitted(false)
+    searchInputRef.current?.focus()
+  }
+
   function togglePublicTheme(event) {
     // La bascule de thème ne doit pas rerendre tout le catalogue et ses nombreuses cartes.
     const app = event.currentTarget.closest('.app')
@@ -396,6 +410,7 @@ function PublicSiteInner() {
 
   function resetCatalogueFilters() {
     setSearch('')
+    setSearchSubmitted(false)
     setVehicleCondition('all')
     setBrand('all')
     setOrigin('all')
@@ -525,7 +540,50 @@ function PublicSiteInner() {
         </div>
 
         <div className={`filters-bar ${filtersExpanded ? 'is-expanded' : ''}`}>
-          <input aria-label={t.catalogue.rechercher} placeholder={t.catalogue.rechercher} value={search} onChange={e => setSearch(e.target.value)} />
+          <form className="catalogue-search-form" role="search" onSubmit={submitCatalogueSearch}>
+            <div className="catalogue-search-control">
+              <span className="catalogue-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <circle cx="10.8" cy="10.8" r="6.6" />
+                  <path d="m16 16 4.1 4.1" />
+                </svg>
+              </span>
+              <input
+                ref={searchInputRef}
+                id="catalogue-search-input"
+                className="catalogue-search-input"
+                type="text"
+                autoComplete="off"
+                aria-label={t.catalogue.rechercher}
+                placeholder={t.catalogue.rechercher}
+                value={search}
+                onChange={event => {
+                  setSearch(event.target.value)
+                  setSearchSubmitted(false)
+                }}
+              />
+              <button
+                type="submit"
+                className={`catalogue-search-submit ${searchSubmitted ? 'is-complete' : ''}`}
+                disabled={!search.trim() || loading || Boolean(stockError)}
+                aria-label={searchSubmitted
+                  ? (lang === 'ar' ? 'اكتمل البحث' : 'Recherche terminée')
+                  : (lang === 'ar' ? 'بحث' : 'Rechercher')}
+              >
+                {searchSubmitted ? (
+                  <>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
+                    <span>{lang === 'ar' ? 'تم' : 'Terminé'}</span>
+                  </>
+                ) : (
+                  <>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" /><path d="m12.4 12.4 4 4" /></svg>
+                    <span>{lang === 'ar' ? 'بحث' : 'Rechercher'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
           <button
             type="button"
             className="catalogue-filters-toggle"
@@ -571,6 +629,27 @@ function PublicSiteInner() {
             </select>
           </div>
         </div>
+
+        {searchSubmitted && search.trim() && (
+          <div className={`catalogue-search-feedback ${sorted.length > 0 ? 'has-results' : 'no-results'}`} role="status" aria-live="polite">
+            <span className="catalogue-search-feedback-icon" aria-hidden="true">{sorted.length > 0 ? '✓' : '!'}</span>
+            <div className="catalogue-search-feedback-copy">
+              <strong>{sorted.length > 0
+                ? (lang === 'ar' ? 'اكتمل البحث' : 'Recherche terminée')
+                : (lang === 'ar' ? 'لا توجد نتائج حاليًا' : 'Aucun résultat pour le moment')}</strong>
+              <span>{sorted.length > 0
+                ? (lang === 'ar'
+                    ? `تم العثور على ${sorted.length} نتيجة لعبارة «${search.trim()}» ضمن عوامل التصفية الحالية.`
+                    : `${sorted.length} ${sorted.length === 1 ? 'véhicule correspond' : 'véhicules correspondent'} à «${search.trim()}» avec les filtres actifs.`)
+                : (lang === 'ar'
+                    ? `لم يتم العثور على سيارات تطابق «${search.trim()}» مع عوامل التصفية الحالية.`
+                    : `Aucun véhicule ne correspond à «${search.trim()}» avec les filtres actifs.`)}</span>
+            </div>
+            <button type="button" className="catalogue-search-again" onClick={startNewCatalogueSearch}>
+              {lang === 'ar' ? 'بحث جديد' : 'Nouvelle recherche'}
+            </button>
+          </div>
+        )}
 
         {!loading && !stockError && vehicles.length > 0 && (
           <div className="catalogue-results-bar" aria-live="polite">
