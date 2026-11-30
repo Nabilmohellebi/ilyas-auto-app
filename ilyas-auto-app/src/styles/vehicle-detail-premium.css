@@ -763,3 +763,49 @@
     border-top: 0 !important;
   }
 }
+
+
+/* Reliable vehicle gallery interactions.
+   Arrows stay above the photo and receive pointer input; pan-y keeps page
+   scrolling natural while horizontal touch gestures are handled by React. */
+.app[data-theme] .vd-photo-stage,
+.app[data-theme] .vd-lightbox {
+  touch-action: pan-y;
+}
+
+.app[data-theme] .vd-photo-stage > .vd-photo-image {
+  pointer-events: auto !important;
+  cursor: zoom-in !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+
+.app[data-theme] .vd-photo-stage .vd-arrow,
+.app[data-theme] .vd-lightbox .vd-arrow {
+  position: absolute !important;
+  z-index: 20 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+.app[data-theme] .vd-photo-stage .vd-arrow.left,
+.app[data-theme] .vd-lightbox .vd-arrow.left {
+  left: 14px !important;
+  right: auto !important;
+}
+
+.app[data-theme] .vd-photo-stage .vd-arrow.right,
+.app[data-theme] .vd-lightbox .vd-arrow.right {
+  right: 14px !important;
+  left: auto !important;
+}
+
+.app[data-theme] .vd-photo-stage .vd-arrow:focus-visible,
+.app[data-theme] .vd-lightbox .vd-arrow:focus-visible {
+  outline: 3px solid var(--public-accent) !important;
+  outline-offset: 3px !important;
+}
