@@ -1,0 +1,172 @@
+/* Nabil Auto — focused visual refinement for the public showroom.
+   Keeps the existing iOS-inspired system and applies equally to both themes. */
+
+.app[data-theme] .hero-auto { isolation: isolate; }
+.app[data-theme] .hero-bg-slide.active { opacity: .36; }
+.app[data-theme="dark"] .hero-auto-overlay {
+  background:
+    linear-gradient(112deg, rgba(9, 12, 16, .82) 0%, rgba(9, 12, 16, .62) 52%, rgba(9, 12, 16, .78) 100%),
+    linear-gradient(180deg, rgba(9, 12, 16, .18), rgba(9, 12, 16, .42)) !important;
+}
+.app[data-theme="ivory"] .hero-bg-slide.active { opacity: .16; }
+.app[data-theme="ivory"] .hero-auto-overlay {
+  background:
+    linear-gradient(112deg, rgba(246, 240, 230, .96) 0%, rgba(246, 240, 230, .88) 55%, rgba(232, 221, 205, .92) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(107, 82, 53, .05)) !important;
+}
+.app[data-theme="ivory"] .hero-auto-content { text-shadow: none !important; }
+.app[data-theme] .hero-auto h1 {
+  max-width: 900px;
+  margin-inline: auto;
+  line-height: 1.04;
+}
+.app[data-theme] .hero-auto p {
+  max-width: 600px;
+  text-wrap: pretty;
+}
+
+/* Four trust points become compact, tactile iOS-style tiles. */
+.app[data-theme] .trust-bar { padding: 22px clamp(16px, 3vw, 28px) !important; }
+.app[data-theme] .trust-grid { gap: 12px !important; }
+.app[data-theme] .trust-grid > div {
+  min-width: 0;
+  padding: 17px 12px 15px;
+  border: 1px solid var(--ios-glass-border);
+  border-radius: 18px;
+  background: var(--ios-glass);
+  box-shadow: var(--ios-shadow);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.app[data-theme] .trust-grid > div:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--public-accent) 38%, var(--ios-glass-border));
+  box-shadow: var(--ios-shadow-hover);
+}
+.app[data-theme] .trust-grid .num {
+  min-height: 1.35em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 1.7vw, 22px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.app[data-theme] .trust-grid .lbl { font-size: 10px; line-height: 1.45; }
+
+/* Align vehicle, editorial and review cards around one consistent surface language. */
+.app[data-theme] .veh-card,
+.app[data-theme] .edito-card,
+.app[data-theme] .testi-card {
+  border-radius: 20px !important;
+  border-color: var(--ios-glass-border) !important;
+  box-shadow: var(--ios-shadow) !important;
+}
+.app[data-theme] .veh-card { overflow: hidden; }
+.app[data-theme] .veh-card:hover,
+.app[data-theme] .edito-card:hover,
+.app[data-theme] .testi-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--public-accent) 54%, var(--ios-glass-border)) !important;
+  box-shadow: var(--ios-shadow-hover) !important;
+}
+.app[data-theme] .veh-card-body { padding: 18px !important; }
+.app[data-theme] .veh-actions { gap: 9px; }
+.app[data-theme] .veh-actions :where(button, a) {
+  min-height: 45px;
+  border-radius: 999px !important;
+}
+
+/* Showroom contact rows read as one cohesive contact panel. */
+.app[data-theme] .showroom-info-row {
+  padding: 15px 16px !important;
+  margin-bottom: 12px !important;
+  border-radius: 18px !important;
+  background: var(--ios-glass) !important;
+  box-shadow: 0 7px 20px rgba(0, 0, 0, .045);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.app[data-theme] .showroom-info-row:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--public-accent) 40%, var(--theme-border));
+  box-shadow: var(--ios-shadow);
+}
+.app[data-theme] .showroom-info-row .ic {
+  width: 46px !important;
+  height: 46px !important;
+  flex: 0 0 46px;
+  border-radius: 15px !important;
+  font-size: 19px !important;
+}
+.app[data-theme] .showroom-info-row a[href^="tel:"] {
+  color: var(--public-accent-strong) !important;
+  font-weight: 800;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.app[data-theme] .showroom-map {
+  min-height: 320px;
+  border-radius: 24px !important;
+  box-shadow: var(--ios-shadow);
+}
+
+/* Footer actions become easy-to-tap, visually balanced controls. */
+.app[data-theme] .footer-social { gap: 9px !important; }
+.app[data-theme] .footer-social :where(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--ios-glass-border);
+  background: var(--ios-control);
+  color: var(--theme-text) !important;
+  text-decoration: none;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.app[data-theme] .footer-social :where(a, button):hover {
+  transform: translateY(-2px);
+  border-color: var(--public-accent);
+  background: var(--public-accent-soft);
+}
+.app[data-theme] .footer-track-btn {
+  text-decoration: none !important;
+  font-weight: 800 !important;
+}
+
+@media (max-width: 780px) {
+  .app[data-theme] .trust-bar { padding: 16px !important; }
+  .app[data-theme] .trust-grid { gap: 9px !important; }
+  .app[data-theme] .trust-grid > div {
+    padding: 14px 9px 12px;
+    border-radius: 15px;
+  }
+  .app[data-theme] .veh-card-body { padding: 14px !important; }
+  .app[data-theme] .showroom-map { min-height: 280px; }
+}
+@media (max-width: 520px) {
+  .app[data-theme] .hero-auto { padding-inline: 17px; }
+  .app[data-theme] .hero-auto h1 { font-size: clamp(34px, 9vw, 48px); }
+  .app[data-theme] .trust-grid .num { font-size: clamp(13px, 4vw, 17px); }
+  .app[data-theme] .trust-grid .lbl { font-size: 9px; letter-spacing: .045em; }
+  .app[data-theme] .showroom-info-row { padding: 13px !important; }
+  .app[data-theme] .footer-auto-inner { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-theme] .trust-grid > div,
+  .app[data-theme] .veh-card,
+  .app[data-theme] .edito-card,
+  .app[data-theme] .testi-card,
+  .app[data-theme] .showroom-info-row,
+  .app[data-theme] .footer-social :where(a, button) {
+    transition: none !important;
+  }
+  .app[data-theme] .trust-grid > div:hover,
+  .app[data-theme] .veh-card:hover,
+  .app[data-theme] .edito-card:hover,
+  .app[data-theme] .testi-card:hover,
+  .app[data-theme] .showroom-info-row:hover,
+  .app[data-theme] .footer-social :where(a, button):hover {
+    transform: none !important;
+  }
+}
