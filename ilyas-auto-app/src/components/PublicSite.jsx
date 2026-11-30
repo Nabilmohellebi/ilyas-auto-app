@@ -44,7 +44,22 @@ function PublicSiteInner() {
   const [openVehicle, setOpenVehicle] = useState(null)
   const [trackingOpen, setTrackingOpen] = useState(false)
   const [settings, setSettings] = useState({})
-  const [compareList, setCompareList] = useState([])
+  const [compareIds, setCompareIds] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('hbr_compare_vehicles') || '[]')
+      return Array.isArray(saved)
+        ? [...new Set(saved.filter(id => typeof id === 'string' || typeof id === 'number').map(String))].slice(0, 3)
+        : []
+    } catch {
+      return []
+    }
+  })
+  const compareList = useMemo(
+    () => compareIds
+      .map(id => vehicles.find(vehicle => String(vehicle.id) === id))
+      .filter(Boolean),
+    [compareIds, vehicles]
+  )
   const [compareOpen, setCompareOpen] = useState(false)
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try {
@@ -315,12 +330,36 @@ function PublicSiteInner() {
     return () => clearInterval(id)
   }, [heroImages.length, settings.hero_images])
 
-  function toggleCompare(v) {
-    setCompareList(prev => {
-      if (prev.find(x => x.id === v.id)) return prev.filter(x => x.id !== v.id)
-      if (prev.length >= 3) return prev
-      return [...prev, v]
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('hbr_compare_vehicles', JSON.stringify(compareIds))
+    } catch (error) {
+      console.warn('HBR AUTO comparison storage:', error)
+    }
+  }, [compareIds])
+
+  // Garde uniquement les véhicules encore présents dans le stock public.
+  useEffect(() => {
+    if (loading || stockError) return
+    const stockIds = new Set(vehicles.map(vehicle => String(vehicle.id)))
+    setCompareIds(current => {
+      const next = current.filter(id => stockIds.has(id))
+      return next.length === current.length ? current : next
     })
+  }, [loading, stockError, vehicles])
+
+  function toggleCompare(v) {
+    const id = String(v.id)
+    setCompareIds(current => {
+      if (current.includes(id)) return current.filter(savedId => savedId !== id)
+      if (current.length >= 3) return current
+      return [...current, id]
+    })
+  }
+
+  function clearCompare() {
+    setCompareIds([])
+    setCompareOpen(false)
   }
 
   function toggleFavorite(v) {
@@ -1107,18 +1146,32 @@ function PublicSiteInner() {
 
       {/* ── Barre flottante comparateur ── */}
       {compareList.length > 0 && (
-        <div className="cmp-float-bar">
+        <div className="cmp-float-bar" role="region" aria-label={lang === 'ar' ? 'قائمة مقارنة السيارات' : 'Sélection de comparaison'}>
           <div className="cmp-float-items">
             {compareList.map(v => (
               <div key={v.id} className="cmp-float-chip">
                 {v.marque} {v.modele}
-                <button onClick={() => toggleCompare(v)}>✕</button>
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(v)}
+                  aria-label={(lang === 'ar' ? 'إزالة ' : 'Retirer ') + v.marque + ' ' + v.modele}
+                  title={lang === 'ar' ? 'إزالة من المقارنة' : 'Retirer de la comparaison'}
+                >✕</button>
               </div>
             ))}
           </div>
-          <button className="btn-hero-primary" disabled={compareList.length < 2} onClick={() => setCompareOpen(true)}>
-            ⚖️ Comparer ({compareList.length})
-          </button>
+          <div className="cmp-float-actions">
+            <button
+              type="button"
+              className="cmp-clear-btn"
+              onClick={clearCompare}
+            >
+              {lang === 'ar' ? 'مسح الكل' : 'Tout effacer'}
+            </button>
+            <button className="btn-hero-primary" disabled={compareList.length < 2} onClick={() => setCompareOpen(true)}>
+              ⚖️ {lang === 'ar' ? 'مقارنة' : 'Comparer'} ({compareList.length})
+            </button>
+          </div>
         </div>
       )}
 
