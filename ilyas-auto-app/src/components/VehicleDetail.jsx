@@ -182,7 +182,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     }
 
     function handleDialogKeyDown(event) {
-      if (lightboxOpenRef.current && images.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      if (lightboxOpenRef.current && galleryNavigationRef.current.imageCount > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault()
         const navigation = galleryNavigationRef.current
         if (event.key === 'ArrowRight') navigation.next()
@@ -318,7 +318,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
     setIdx(current => (current - 1 + images.length) % images.length)
   }
 
-  galleryNavigationRef.current = { next, prev }
+  galleryNavigationRef.current = { next, prev, imageCount: images.length }
 
   // Pointer Events unifient le balayage tactile sur mobile et les stylets,
   // sans transformer un appui sur les flèches ou les miniatures en swipe.
