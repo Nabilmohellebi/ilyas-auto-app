@@ -566,7 +566,7 @@ function PublicSiteInner() {
   return (
     <div className="app" data-theme={publicTheme} dir={rtl ? 'rtl' : 'ltr'}>
       {/* ── Bande nouveautés & promos ── */}
-      {!loading && <VehicleGallery vehicles={recentVehicles} onVehicleClick={openVehicleDetail} newLabel={t.card.nouveau} />}
+      {!loading && <VehicleGallery vehicles={recentVehicles} onVehicleClick={openVehicleDetail} newLabel={t.card.nouveau} lang={lang} />}
 
       <AnnouncementBar />
       {/* ── Navigation ── */}
