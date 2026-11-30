@@ -2173,3 +2173,46 @@
   .app[data-theme] .recently-viewed-clear { transition: none; }
   .app[data-theme] .recently-viewed-card:hover { transform: none; }
 }
+
+
+/* Accessible keyboard controls for the vehicle detail dialog and gallery. */
+.app[data-theme] .vd-gallery-zoom {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+.app[data-theme] .vd-gallery-zoom img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.app[data-theme] .vd-dots { align-items: center; }
+.app[data-theme] .vd-dot {
+  flex: 0 0 7px;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.app[data-theme] .vd-dot.active { flex-basis: 22px; }
+.app[data-theme] .vd-thumb {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+.app[data-theme] .vd-close-float:focus-visible,
+.app[data-theme] .vd-gallery-zoom:focus-visible,
+.app[data-theme] .vd-dot:focus-visible,
+.app[data-theme] .vd-thumb:focus-visible,
+.app[data-theme] .vd-lightbox button:focus-visible {
+  outline: 3px solid var(--public-accent) !important;
+  outline-offset: 3px !important;
+}
+.app[data-theme] .vd-gallery-zoom:focus-visible { outline-offset: -5px !important; }

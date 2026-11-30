@@ -1137,7 +1137,6 @@ function PublicSiteInner() {
       {openVehicle && (
         <Suspense fallback={<div className="spinner" role="status">Chargement de la fiche…</div>}>
           <VehicleDetail
-            key={openVehicle.id}
             shopName={s.nom}
             whatsapp={s.whatsapp}
             vehicle={openVehicle}

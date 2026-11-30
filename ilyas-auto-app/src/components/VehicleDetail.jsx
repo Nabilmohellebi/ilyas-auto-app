@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { fmt, waLink } from '../utils/notify'
 import { ORIGINS, flagURI, PLACEHOLDER_IMG } from '../data/vehicles-data'
 import { statutLabel } from '../i18n/translations'
@@ -134,6 +134,90 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
   const [idx, setIdx] = useState(0)
   const [lb, setLb] = useState(false)
   const touchX = useRef(null)
+  const dialogRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const galleryZoomRef = useRef(null)
+  const lightboxCloseRef = useRef(null)
+  const previousLightboxState = useRef(false)
+  const onCloseRef = useRef(onClose)
+  const lightboxOpenRef = useRef(lb)
+  onCloseRef.current = onClose
+  lightboxOpenRef.current = lb
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    const previouslyFocused = document.activeElement
+    const previousBodyOverflow = document.body.style.overflow
+
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus({ preventScroll: true })
+
+    function handleDialogKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (lightboxOpenRef.current) {
+          setLb(false)
+          return
+        }
+        onCloseRef.current?.()
+        return
+      }
+
+      if (event.key !== 'Tab' || !dialog) return
+
+      const focusScope = lightboxOpenRef.current
+        ? (dialog.querySelector('.vd-lightbox') || dialog)
+        : dialog
+      const focusable = [...focusScope.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(element => (
+        !element.hidden &&
+        element.getAttribute('aria-hidden') !== 'true' &&
+        element.getClientRects().length > 0
+      ))
+
+      if (focusable.length === 0) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleDialogKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeyDown)
+      document.body.style.overflow = previousBodyOverflow
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus({ preventScroll: true })
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (lb) {
+      lightboxCloseRef.current?.focus({ preventScroll: true })
+    } else if (previousLightboxState.current) {
+      galleryZoomRef.current?.focus({ preventScroll: true })
+    }
+    previousLightboxState.current = lb
+  }, [lb])
+
+  // Réinitialise la galerie lorsqu'on passe directement à un autre véhicule dans la même fiche.
+  useEffect(() => {
+    setIdx(0)
+    setLb(false)
+    setShareStatus('')
+  }, [v.id])
 
   const disc = v.prix_old && v.prix_old > v.prix ? Math.round(100 - (v.prix / v.prix_old) * 100) : 0
   const disabled = v.statut === 'vendu'
@@ -219,19 +303,50 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
   }
 
   return (
-    <div className="vd-ov">
-      <button className="vd-close-float" onClick={onClose}>✕</button>
+    <div
+      ref={dialogRef}
+      className="vd-ov"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vd-dialog-title"
+      tabIndex={-1}
+    >
+      <button
+        ref={closeButtonRef}
+        type="button"
+        className="vd-close-float"
+        onClick={onClose}
+        aria-label={lang === 'ar' ? 'إغلاق نافذة السيارة' : 'Fermer la fiche du véhicule'}
+        title={lang === 'ar' ? 'إغلاق' : 'Fermer'}
+      >✕</button>
 
       <div className="vd-layout">
         <div className="vd-gallery-col">
           {images.length > 0 ? (
             <div className="vd-gallery" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-              <img src={images[idx]?.url || PLACEHOLDER_IMG} alt="" onClick={() => setLb(true)} />
+              <button
+                type="button"
+                ref={galleryZoomRef}
+                className="vd-gallery-zoom"
+                onClick={() => setLb(true)}
+                aria-label={lang === 'ar' ? 'تكبير الصورة' : 'Agrandir la photo'}
+              >
+                <img src={images[idx]?.url || PLACEHOLDER_IMG} alt="" />
+              </button>
               {images.length > 1 && <>
-                <button className="vd-arrow left" onClick={prev}>‹</button>
-                <button className="vd-arrow right" onClick={next}>›</button>
-                <div className="vd-dots">
-                  {images.map((_, i) => <div key={i} className={`vd-dot ${i === idx ? 'active' : ''}`} onClick={() => setIdx(i)} />)}
+                <button type="button" className="vd-arrow left" onClick={prev} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
+                <button type="button" className="vd-arrow right" onClick={next} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
+                <div className="vd-dots" role="group" aria-label={lang === 'ar' ? 'اختيار الصورة' : 'Choisir une photo'}>
+                  {images.map((_, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      className={`vd-dot ${i === idx ? 'active' : ''}`}
+                      onClick={() => setIdx(i)}
+                      aria-label={lang === 'ar' ? `الصورة ${i + 1}` : `Photo ${i + 1}`}
+                      aria-pressed={i === idx}
+                    />
+                  ))}
                 </div>
                 <div className="vd-counter">{idx + 1}/{images.length}</div>
               </>}
@@ -245,9 +360,16 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
           {images.length > 1 && (
             <div className="vd-thumbs">
               {images.map((img, i) => (
-                <div key={i} className={`vd-thumb ${i === idx ? 'active' : ''}`} onClick={() => setIdx(i)}>
+                <button
+                  type="button"
+                  key={i}
+                  className={`vd-thumb ${i === idx ? 'active' : ''}`}
+                  onClick={() => setIdx(i)}
+                  aria-label={lang === 'ar' ? `عرض الصورة ${i + 1}` : `Afficher la photo ${i + 1}`}
+                  aria-pressed={i === idx}
+                >
                   <img src={img.url} alt="" />
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -256,7 +378,7 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
         <div className="vd-info-col">
           <div className="vd-info">
             {v.badge && <span className="vd-badge">{v.badge}</span>}
-            <h1 className="vd-title">{v.marque} {v.modele}</h1>
+            <h1 id="vd-dialog-title" className="vd-title">{v.marque} {v.modele}</h1>
             <span className={`veh-condition-label ${vehicleCondition === 'occasion' ? 'used' : 'new'}`}>
               {vehicleCondition === 'occasion' ? (lang === 'ar' ? 'مستعملة' : 'Véhicule d’occasion') : (lang === 'ar' ? 'جديدة' : 'Véhicule neuf')}
             </span>
@@ -440,13 +562,26 @@ export default function VehicleDetail({ vehicle: v, onClose, onReserve, onExchan
       </div>
 
       {lb && images.length > 0 && (
-        <div className="vd-lightbox" onClick={() => setLb(false)}>
+        <div
+          className="vd-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ar' ? 'عارض صور السيارة' : 'Visionneuse des photos du véhicule'}
+          onClick={() => setLb(false)}
+        >
           <img src={images[idx]?.url} alt="" onClick={e => e.stopPropagation()} />
           {images.length > 1 && <>
-            <button className="vd-arrow left" onClick={e => { e.stopPropagation(); prev() }}>‹</button>
-            <button className="vd-arrow right" onClick={e => { e.stopPropagation(); next() }}>›</button>
+            <button type="button" className="vd-arrow left" onClick={e => { e.stopPropagation(); prev() }} aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Photo précédente'}>‹</button>
+            <button type="button" className="vd-arrow right" onClick={e => { e.stopPropagation(); next() }} aria-label={lang === 'ar' ? 'الصورة التالية' : 'Photo suivante'}>›</button>
           </>}
-          <button className="btn-close" onClick={() => setLb(false)} style={{ position: 'absolute', top: 16, right: 16 }}>✕</button>
+          <button
+            type="button"
+            ref={lightboxCloseRef}
+            className="btn-close"
+            onClick={() => setLb(false)}
+            aria-label={lang === 'ar' ? 'إغلاق معرض الصور' : 'Fermer la visionneuse'}
+            style={{ position: 'absolute', top: 16, right: 16 }}
+          >✕</button>
         </div>
       )}
     </div>
