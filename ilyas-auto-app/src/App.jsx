@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import AdminLogin from './components/admin/AdminLogin'
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel'))
 import PublicSite from './components/PublicSite'
+import NotFoundPage from './components/NotFoundPage'
 import { supabase } from './supabase'
 import { getSettings } from './utils/useSettings'
 
 export default function App() {
+  const normalizedPath = window.location.pathname.replace(/\\/+$/, '') || '/'
   const isAdminRoute =
     window.location.search.includes('admin') ||
     window.location.hash.split('&')[0] === '#admin'
@@ -153,6 +155,10 @@ export default function App() {
         </div>
       </>
     )
+  }
+
+  if (normalizedPath !== '/' && normalizedPath !== '/index.html') {
+    return <NotFoundPage shopName={shopName} />
   }
 
   return <PublicSite />
