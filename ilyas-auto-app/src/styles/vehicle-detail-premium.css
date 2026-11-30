@@ -655,3 +655,128 @@
   outline: 3px solid var(--public-accent) !important;
   outline-offset: -5px !important;
 }
+
+/* Isolated vehicle photo stage.
+   Deliberately uses fresh class names instead of the legacy gallery/zoom
+   selectors so no inherited pseudo-element or backdrop can cover the photo. */
+.app[data-theme] .vd-photo-stage {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 11 !important;
+  max-height: min(72vh, 760px);
+  overflow: hidden !important;
+  isolation: isolate !important;
+  border: 1px solid var(--ios-glass-border) !important;
+  border-radius: 30px !important;
+  background: var(--theme-surface-raised) !important;
+  box-shadow: 0 22px 58px rgba(0, 0, 0, .13) !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app[data-theme] .vd-photo-stage > .vd-photo-image {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask: none !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+
+.app[data-theme] .vd-photo-stage > .vd-photo-zoom {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: transparent !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask: none !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: zoom-in !important;
+}
+
+.app[data-theme] .vd-photo-stage > .vd-photo-zoom::before,
+.app[data-theme] .vd-photo-stage > .vd-photo-zoom::after,
+.app[data-theme] .vd-photo-stage::before,
+.app[data-theme] .vd-photo-stage::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app[data-theme] .vd-photo-stage > .vd-photo-zoom:focus-visible {
+  outline: 3px solid var(--public-accent) !important;
+  outline-offset: -5px !important;
+}
+
+.app[data-theme] .vd-photo-stage .vd-statut-float,
+.app[data-theme] .vd-photo-stage .vd-arrow,
+.app[data-theme] .vd-photo-stage .vd-dots,
+.app[data-theme] .vd-photo-stage .vd-counter,
+.app[data-theme] .vd-photo-stage .stamp-sold {
+  position: absolute;
+}
+
+.app[data-theme] .vd-photo-stage .vd-statut-float { z-index: 5 !important; }
+.app[data-theme] .vd-photo-stage .vd-arrow { z-index: 6 !important; }
+.app[data-theme] .vd-photo-stage .vd-dots { z-index: 6 !important; }
+.app[data-theme] .vd-photo-stage .vd-counter { z-index: 6 !important; }
+.app[data-theme] .vd-photo-stage .stamp-sold { z-index: 7 !important; font-size: 40px; padding: 12px 44px; }
+
+@media (max-width: 640px) {
+  .app[data-theme] .vd-photo-stage {
+    width: 100% !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 0 0 23px 23px !important;
+    border-inline: 0 !important;
+    border-top: 0 !important;
+  }
+}
