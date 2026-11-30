@@ -680,7 +680,7 @@
 .app[data-theme] .vd-photo-stage > .vd-photo-image {
   position: absolute !important;
   inset: 0 !important;
-  z-index: 0 !important;
+  z-index: 1 !important;
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -703,43 +703,12 @@
   mask: none !important;
   mix-blend-mode: normal !important;
   transform: none !important;
-  pointer-events: none !important;
-}
-
-.app[data-theme] .vd-photo-stage > .vd-photo-zoom {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 2 !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: inherit !important;
-  background: transparent !important;
-  background-image: none !important;
-  color: transparent !important;
-  opacity: 1 !important;
-  filter: none !important;
-  -webkit-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  clip-path: none !important;
-  -webkit-clip-path: none !important;
-  mask: none !important;
-  mix-blend-mode: normal !important;
-  transform: none !important;
-  appearance: none !important;
-  -webkit-appearance: none !important;
+  pointer-events: auto !important;
   cursor: zoom-in !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
-.app[data-theme] .vd-photo-stage > .vd-photo-zoom::before,
-.app[data-theme] .vd-photo-stage > .vd-photo-zoom::after,
 .app[data-theme] .vd-photo-stage::before,
 .app[data-theme] .vd-photo-stage::after {
   content: none !important;
@@ -751,7 +720,7 @@
   backdrop-filter: none !important;
 }
 
-.app[data-theme] .vd-photo-stage > .vd-photo-zoom:focus-visible {
+.app[data-theme] .vd-photo-stage > .vd-photo-image:focus-visible {
   outline: 3px solid var(--public-accent) !important;
   outline-offset: -5px !important;
 }
@@ -767,7 +736,21 @@
 .app[data-theme] .vd-photo-stage .vd-statut-float { z-index: 5 !important; }
 .app[data-theme] .vd-photo-stage .vd-arrow { z-index: 6 !important; }
 .app[data-theme] .vd-photo-stage .vd-dots { z-index: 6 !important; }
-.app[data-theme] .vd-photo-stage .vd-counter { z-index: 6 !important; }
+.app[data-theme] .vd-photo-stage .vd-counter {
+  z-index: 6 !important;
+  /* Reset the legacy top/left values. Leaving them alongside bottom/right
+     stretches this absolutely-positioned badge across the whole photo. */
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: 18px !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: 18px !important;
+  width: max-content !important;
+  height: auto !important;
+  max-width: calc(100% - 36px);
+  white-space: nowrap;
+}
 .app[data-theme] .vd-photo-stage .stamp-sold { z-index: 7 !important; font-size: 40px; padding: 12px 44px; }
 
 @media (max-width: 640px) {
