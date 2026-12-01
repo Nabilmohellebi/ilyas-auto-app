@@ -13,6 +13,7 @@ import VehicleSearchRequestsPanel from './VehicleSearchRequestsPanel'
 import CustomerFollowUpsPanel from './CustomerFollowUpsPanel'
 import AppointmentSlotsPanel from './AppointmentSlotsPanel'
 import ImageCropper from './ImageCropper'
+import EventsPanel from './EventsPanel'
 import '../../styles/admin-dashboard.css'
 
 const RES_STATUTS = [
@@ -49,6 +50,7 @@ const ADMIN_NAV_GROUPS = [
   ] },
   { label: 'CONTENU DU SITE', items: [
     { key: 'temoignages', label: 'Témoignages', glyph: '☆' },
+    { key: 'evenements', label: 'Événements & promotions', glyph: '✦' },
     { key: 'banniere', label: 'Bannière', glyph: '≋' },
     { key: 'settings', label: 'Paramètres', glyph: '⚙' },
   ] },
@@ -2058,6 +2060,9 @@ export default function AdminPanel({ onLogout, onToast }) {
             {testimonials.length === 0 && <div className="empty"><p>Aucun témoignage pour le moment.</p></div>}
           </div>
         )}
+
+        {/* ── TAB ÉVÉNEMENTS ── */}
+        {tab === 'evenements' && <EventsPanel onToast={onToast} />}
 
         {/* ── TAB BANNIÈRE ── */}
         {tab === 'banniere' && (

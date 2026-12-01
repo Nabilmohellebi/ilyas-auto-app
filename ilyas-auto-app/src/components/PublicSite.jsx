@@ -9,6 +9,7 @@ import '../styles/vehicle-search.css'
 const ReservationModal = lazy(() => import('./ReservationModal'))
 const VehicleDetail = lazy(() => import('./VehicleDetail'))
 import AnnouncementBar from './AnnouncementBar'
+import EventCelebration from './EventCelebration'
 const TrackingPage = lazy(() => import('./TrackingPage'))
 import VehicleGallery from './VehicleGallery'
 const VehicleCompare = lazy(() => import('./VehicleCompare'))
@@ -604,6 +605,7 @@ function PublicSiteInner() {
 
   return (
     <div className="app" data-theme={publicTheme} dir={rtl ? 'rtl' : 'ltr'}>
+      <EventCelebration campaigns={settings.event_campaigns} />
       {/* ── Bande nouveautés & promos ── */}
       {!loading && <VehicleGallery vehicles={recentVehicles} onVehicleClick={openVehicleDetail} newLabel={t.card.nouveau} lang={lang} />}
 
