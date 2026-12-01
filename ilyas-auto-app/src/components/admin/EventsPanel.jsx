@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../../supabase'
 import { getSettings, saveSetting } from '../../utils/useSettings'
 import EventCelebration from '../EventCelebration'
 import '../../styles/events-panel.css'
@@ -24,6 +25,9 @@ const EMPTY_FORM = {
   endAt: '',
   frequency: 'once_per_session',
   ctaLabel: 'Découvrir nos véhicules',
+  mediaUrl: '',
+  mediaPath: '',
+  mediaPlacement: 'both',
 }
 
 function parseCampaigns(raw) {
@@ -71,6 +75,7 @@ export default function EventsPanel({ onToast }) {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [mediaUploading, setMediaUploading] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -85,6 +90,55 @@ export default function EventsPanel({ onToast }) {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [onToast])
+
+  async function handleMediaUpload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    const extensions = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+      'image/avif': 'avif',
+    }
+    const extension = extensions[file.type]
+    if (!extension) {
+      onToast?.('Format non accepté. Utilise JPG, PNG, WebP, GIF ou AVIF.', 'error')
+      return
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      onToast?.('Le fichier doit faire 12 Mo maximum.', 'error')
+      return
+    }
+
+    setMediaUploading(true)
+    try {
+      const id = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2))
+      const path = `events/${id}.${extension}`
+      const { data, error } = await supabase.storage
+        .from('vehicle-images')
+        .upload(path, file, {
+          cacheControl: '31536000',
+          contentType: file.type,
+          upsert: false,
+        })
+      if (error) throw error
+      const { data: publicData } = supabase.storage.from('vehicle-images').getPublicUrl(data.path)
+      setEditing(value => value ? { ...value, mediaUrl: publicData.publicUrl, mediaPath: data.path } : value)
+      onToast?.('Visuel ajouté à l’événement.')
+    } catch (error) {
+      console.error('Upload du média événement :', error)
+      onToast?.('Impossible d’ajouter ce fichier : ' + (error.message || 'erreur inconnue'), 'error')
+    } finally {
+      setMediaUploading(false)
+    }
+  }
+
+  function updateMediaUrl(value) {
+    setEditing(current => current ? { ...current, mediaUrl: value, mediaPath: '' } : current)
+  }
 
   function startNewCampaign() {
     setEditing({ ...EMPTY_FORM })
@@ -121,6 +175,15 @@ export default function EventsPanel({ onToast }) {
       onToast?.('Ajoute un titre pour cet événement.', 'error')
       return
     }
+    if (editing.mediaUrl.trim()) {
+      try {
+        const media = new URL(editing.mediaUrl.trim())
+        if (!['http:', 'https:'].includes(media.protocol)) throw new Error('URL non autorisée')
+      } catch {
+        onToast?.('Le lien du visuel doit être une adresse directe en http ou https.', 'error')
+        return
+      }
+    }
     if (!editing.startAt || !editing.endAt) {
       onToast?.('Définis la date et l’heure de début et de fin.', 'error')
       return
@@ -141,6 +204,9 @@ export default function EventsPanel({ onToast }) {
       offerText: editing.offerText.trim(),
       promoCode: editing.promoCode.trim(),
       ctaLabel: editing.ctaLabel.trim() || 'Découvrir nos véhicules',
+      mediaUrl: editing.mediaUrl.trim(),
+      mediaPath: editing.mediaPath || '',
+      mediaPlacement: ['popup', 'site', 'both'].includes(editing.mediaPlacement) ? editing.mediaPlacement : 'both',
       startAt,
       endAt,
       active: editing.active === true,
@@ -235,6 +301,45 @@ export default function EventsPanel({ onToast }) {
               <label htmlFor="event-offer-text">Description de l’offre</label>
               <textarea id="event-offer-text" rows={3} value={editing.offerText} onChange={event => setEditing(value => ({ ...value, offerText: event.target.value }))} placeholder="Ex. Des offres spéciales vous attendent sur une sélection de véhicules." maxLength={300} />
             </div>
+
+            <div className="event-admin-field event-admin-span-two">
+              <label>Image ou GIF de l’événement (facultatif)</label>
+              <div className="event-admin-media-toolbar">
+                <label className={'event-admin-media-upload' + (mediaUploading ? ' is-uploading' : '')}>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handleMediaUpload} disabled={mediaUploading} />
+                  <span aria-hidden="true">＋</span>
+                  <strong>{mediaUploading ? 'Envoi en cours…' : 'Importer une image ou un GIF'}</strong>
+                </label>
+                <span className="event-admin-media-or">ou</span>
+                <input
+                  className="event-admin-media-url"
+                  type="url"
+                  value={editing.mediaUrl || ''}
+                  onChange={event => updateMediaUrl(event.target.value)}
+                  placeholder="Coller le lien direct d’un GIF ou d’une image"
+                  aria-label="Lien direct du visuel"
+                />
+              </div>
+              <small className="event-admin-media-help">JPG, PNG, WebP, GIF ou AVIF · 12 Mo maximum. Pour un lien externe, colle l’adresse directe du fichier image (pas la page de Giphy/Tenor).</small>
+              {editing.mediaUrl && (
+                <div className="event-admin-media-preview">
+                  <img src={editing.mediaUrl} alt="Aperçu du visuel de l’événement" onError={event => { event.currentTarget.dataset.error = 'true' }} />
+                  <div className="event-admin-media-preview-copy">
+                    <strong>Visuel sélectionné</strong>
+                    <small>{editing.mediaPath ? 'Fichier hébergé dans le stockage du showroom' : 'Image/GIF depuis un lien externe'}</small>
+                    <button type="button" className="event-admin-delete" onClick={() => setEditing(value => ({ ...value, mediaUrl: '', mediaPath: '' }))}>Retirer le visuel</button>
+                  </div>
+                </div>
+              )}
+              <div className="event-admin-media-placement">
+                <label htmlFor="event-media-placement">Où afficher ce visuel ?</label>
+                <select id="event-media-placement" value={editing.mediaPlacement || 'both'} onChange={event => setEditing(value => ({ ...value, mediaPlacement: event.target.value }))}>
+                  <option value="popup">Dans la fenêtre de l’événement</option>
+                  <option value="site">En décoration flottante sur tout le site</option>
+                  <option value="both">Dans la fenêtre et sur tout le site</option>
+                </select>
+              </div>
+            </div>
             <div className="event-admin-field">
               <label htmlFor="event-frequency">Fréquence d’affichage</label>
               <select id="event-frequency" value={editing.frequency} onChange={event => setEditing(value => ({ ...value, frequency: event.target.value }))}>
@@ -256,7 +361,7 @@ export default function EventsPanel({ onToast }) {
           <div className="event-admin-form-actions">
             <button type="button" className="event-admin-ghost" onClick={() => setEditing(null)}>Annuler</button>
             <button type="button" className="event-admin-secondary" onClick={() => setPreviewOpen(true)}>Aperçu de l’animation</button>
-            <button type="button" className="event-admin-primary" onClick={saveCampaign} disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer l’événement'}</button>
+            <button type="button" className="event-admin-primary" onClick={saveCampaign} disabled={saving || mediaUploading}>{mediaUploading ? 'Envoi du visuel…' : saving ? 'Enregistrement…' : 'Enregistrer l’événement'}</button>
           </div>
           <p className="event-admin-footnote">Les dates sont interprétées selon l’heure locale de l’ordinateur utilisé pour l’administration. Pour l’Algérie, vérifie bien l’heure affichée avant d’enregistrer.</p>
         </div>
@@ -269,7 +374,7 @@ export default function EventsPanel({ onToast }) {
             const status = campaignStatus(campaign)
             return (
               <article className="event-admin-card" key={campaign.id}>
-                <div className="event-admin-card-icon">{theme.emoji}</div>
+                <div className="event-admin-card-icon">{campaign.mediaUrl ? <img src={campaign.mediaUrl} alt="" /> : theme.emoji}</div>
                 <div className="event-admin-card-copy">
                   <div className="event-admin-card-title"><h3>{campaign.title || 'Événement sans titre'}</h3><span className={'event-admin-status ' + status.className}>{status.label}</span></div>
                   <p>{campaign.offerTitle || 'Événement'}{campaign.promoCode ? ' · Code ' + campaign.promoCode : ''}</p>
