@@ -97,6 +97,11 @@ function GlobalEventAtmosphere({ campaign, theme }) {
       {theme === 'eid' && <div className="ec-global-eid-sky"><span className="ec-global-moon">☾</span><span className="ec-global-eid-star one">✦</span><span className="ec-global-eid-star two">✧</span><span className="ec-global-lantern one">🏮</span><span className="ec-global-lantern two">🏮</span><span className="ec-global-eid-sheep">🐑</span></div>}
       {(theme === 'november' || theme === 'independence') && <div className="ec-global-national-scene"><span className="ec-global-green-glow" /><span className="ec-global-red-glow" /><AlgerianFlag className="ec-global-national-flag" label={false} /></div>}
       {theme === 'custom' && <div className="ec-global-confetti">{Array.from({ length: 18 }, (_, i) => <span key={i} style={{ '--ec-x': ((i * 37) % 97) + '%', '--ec-delay': '-' + ((i * .43) % 5) + 's', '--ec-duration': (5.5 + (i % 4)) + 's' }} />)}</div>}
+      {campaign.mediaUrl && ['site', 'both'].includes(campaign.mediaPlacement || 'both') && (
+        <div className="ec-global-user-media">
+          <img src={campaign.mediaUrl} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" />
+        </div>
+      )}
       <div className="ec-global-edge-glow" />
       <div className="ec-global-event-mark"><span className="ec-global-live-dot" /><span>{campaign.offerTitle || 'ÉVÉNEMENT SPÉCIAL'}</span><i /><strong>{campaign.title || 'Nabil Auto célèbre avec vous'}</strong></div>
     </div>
@@ -166,6 +171,8 @@ export default function EventCelebration({ campaigns, campaign, preview = false,
   if (!visibleCampaign && !currentCampaign) return null
 
   const theme = normalizeTheme((visibleCampaign || currentCampaign)?.theme)
+  const modalCampaign = visibleCampaign || currentCampaign
+  const showModalMedia = Boolean(modalCampaign?.mediaUrl) && (preview || modalCampaign.mediaPlacement !== 'site')
 
   function close() {
     if (preview) {
@@ -197,7 +204,11 @@ export default function EventCelebration({ campaigns, campaign, preview = false,
       >
         <button type="button" className="ec-close" onClick={close} aria-label="Fermer l'annonce">×</button>
         <div className="ec-topline"><span className="ec-topline-dot" /> NABIL AUTO <span className="ec-topline-separator">·</span> ÉVÉNEMENT SPÉCIAL</div>
-        <EventArtwork theme={theme} />
+        {showModalMedia ? (
+          <div className="ec-user-media">
+            <img src={modalCampaign.mediaUrl} alt={modalCampaign.title || 'Visuel de l’événement'} loading="eager" decoding="async" referrerPolicy="no-referrer" />
+          </div>
+        ) : <EventArtwork theme={theme} />}
         <div className="ec-copy">
           <span className="ec-kicker">{visibleCampaign.offerTitle || 'OFFRE SPÉCIALE'}</span>
           <h2 id="event-celebration-title">{visibleCampaign.title || 'Un événement à célébrer !'}</h2>

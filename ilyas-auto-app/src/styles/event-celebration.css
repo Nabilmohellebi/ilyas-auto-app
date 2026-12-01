@@ -274,3 +274,70 @@
   .ec-global-eid-sheep { left:3%; bottom:15%; font-size:40px; }
 }
 @media(prefers-reduced-motion:reduce) { .ec-global-atmosphere *, .ec-global-atmosphere *::before, .ec-global-atmosphere *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; } }
+
+
+/* Custom image / animated GIF supplied by the showroom */
+.ec-user-media {
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-height:145px;
+  max-height:250px;
+  margin:10px 0 13px;
+  overflow:hidden;
+  border:1px solid rgba(238,211,151,.16);
+  border-radius:17px;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.055),rgba(255,255,255,.01) 70%);
+}
+.ec-user-media img {
+  display:block;
+  max-width:100%;
+  max-height:230px;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  filter:drop-shadow(0 12px 24px rgba(0,0,0,.25));
+}
+.ec-global-user-media {
+  position:absolute;
+  z-index:2;
+  right:clamp(12px,3.5vw,52px);
+  bottom:clamp(18px,5vh,58px);
+  display:grid;
+  place-items:center;
+  width:clamp(120px,22vw,310px);
+  max-height:34vh;
+  overflow:hidden;
+  border:1px solid rgba(239,213,159,.2);
+  border-radius:18px;
+  background:rgba(5,12,18,.16);
+  box-shadow:0 18px 52px rgba(0,0,0,.18),0 0 34px rgba(226,190,111,.09);
+  backdrop-filter:blur(5px);
+  animation:ec-global-media-float 6s ease-in-out infinite;
+}
+.ec-global-user-media img {
+  display:block;
+  max-width:100%;
+  max-height:34vh;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.2));
+}
+.ec-global-event-mark { z-index:4; }
+@keyframes ec-global-media-float {
+  0%,100% { transform:translateY(0) rotate(-1deg); }
+  50% { transform:translateY(-9px) rotate(1deg); }
+}
+@media(max-width:640px) {
+  .ec-user-media { min-height:110px; max-height:190px; margin:8px 0 11px; }
+  .ec-user-media img { max-height:175px; }
+  .ec-global-user-media {
+    right:10px;
+    bottom:clamp(18px,4vh,34px);
+    width:clamp(104px,42vw,180px);
+    max-height:24vh;
+    border-radius:13px;
+  }
+  .ec-global-user-media img { max-height:24vh; }
+}
