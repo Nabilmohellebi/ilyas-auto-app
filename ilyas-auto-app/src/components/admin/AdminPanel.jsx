@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../../supabase'
 import { saveSetting, getSettings, parseBrandIdentity, parseShowroomHeroImages, DEFAULT_BRAND_IDENTITY } from '../../utils/useSettings'
 import { rebrandStoredVehiclePhotos } from '../../utils/vehicleBranding'
+import { optimizeImageFile } from '../../utils/imageCompression'
 import { openWA, fmt, genId } from '../../utils/notify'
 import { STATUTS, PLACEHOLDER_IMG, flagURI } from '../../data/vehicles-data'
 import VehicleForm from './VehicleForm'
@@ -204,12 +205,16 @@ function AdminSettings({ onLogout, onToast, onBrandNameChange }) {
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/avif']
     if (!allowedTypes.includes(file.type)) throw new Error('Format non accepté. Utilise JPG, PNG, WEBP, SVG ou AVIF.')
     if (file.size > 8 * 1024 * 1024) throw new Error('Chaque image doit faire 8 Mo maximum.')
-    const path = makeMediaPath(folder, file)
+
+    // Optimisation locale avant l'envoi : les logos gardent leur transparence.
+    const result = await optimizeImageFile(file, { maxDimension: 2200 })
+    const uploadFile = result.file
+    const path = makeMediaPath(folder, uploadFile)
     const { data, error } = await supabase.storage
       .from('showroom-media')
-      .upload(path, file, {
+      .upload(path, uploadFile, {
         cacheControl: '31536000',
-        contentType: file.type,
+        contentType: uploadFile.type,
         upsert: false,
       })
     if (error) throw error
@@ -794,12 +799,24 @@ export default function AdminPanel({ onLogout, onToast }) {
   }
   async function uploadTestiPhoto(file) {
     setTestiUploading(true)
-    const path = `testimonials/${Date.now()}.jpg`
-    const { error } = await supabase.storage.from('vehicle-images').upload(path, file, { upsert: true })
-    setTestiUploading(false)
-    if (error) { onToast('❌ Erreur upload photo', 'error'); return '' }
-    const { data: { publicUrl } } = supabase.storage.from('vehicle-images').getPublicUrl(path)
-    return publicUrl
+    try {
+      const result = await optimizeImageFile(file, { maxDimension: 1200 })
+      const uploadFile = result.file
+      const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[uploadFile.type] || 'jpg'
+      const path = `testimonials/${Date.now()}.${extension}`
+      const { error } = await supabase.storage.from('vehicle-images').upload(path, uploadFile, {
+        contentType: uploadFile.type,
+        upsert: true,
+      })
+      if (error) throw error
+      const { data: { publicUrl } } = supabase.storage.from('vehicle-images').getPublicUrl(path)
+      return publicUrl
+    } catch (error) {
+      onToast('❌ Erreur upload photo : ' + (error.message || 'erreur inconnue'), 'error')
+      return ''
+    } finally {
+      setTestiUploading(false)
+    }
   }
   async function addTestimonial() {
     if (!newTesti.nom.trim() || !newTesti.texte.trim()) return

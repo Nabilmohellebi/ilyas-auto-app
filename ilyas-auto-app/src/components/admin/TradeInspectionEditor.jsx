@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { supabase } from '../../supabase'
 import { fmt } from '../../utils/notify'
+import { optimizeImageFile } from '../../utils/imageCompression'
 import { TRANSMISSIONS, FUELS, BODY_TYPES } from '../../data/vehicles-data'
 
 const CONDITION_OPTIONS = [
@@ -201,11 +202,14 @@ export default function TradeInspectionEditor({ request, details = {}, onClose, 
       for (const file of files) {
         if (!allowed[file.type]) throw new Error('Format non accepté : utilise JPG, PNG ou WebP.')
         if (file.size > 8 * 1024 * 1024) throw new Error('Chaque photo doit faire 8 Mo maximum.')
+        const result = await optimizeImageFile(file, { maxDimension: 1800 })
+        const uploadFile = result.file
+        const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[uploadFile.type] || allowed[file.type]
         const id = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2))
-        const path = `trade-inspections/${request.id}/${id}.${allowed[file.type]}`
-        const { error } = await supabase.storage.from('vehicle-images').upload(path, file, {
+        const path = `trade-inspections/${request.id}/${id}.${extension}`
+        const { error } = await supabase.storage.from('vehicle-images').upload(path, uploadFile, {
           cacheControl: '31536000',
-          contentType: file.type,
+          contentType: uploadFile.type,
           upsert: false,
         })
         if (error) throw error
