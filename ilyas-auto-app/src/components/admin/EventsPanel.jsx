@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabase'
 import { getSettings, saveSetting } from '../../utils/useSettings'
 import EventCelebration from '../EventCelebration'
+import { formatImageSize, optimizeImageFile } from '../../utils/imageCompression'
 import '../../styles/events-panel.css'
 
 const THEMES = [
@@ -115,19 +116,26 @@ export default function EventsPanel({ onToast }) {
 
     setMediaUploading(true)
     try {
+      // Les GIF restent animés ; les images fixes sont converties en WebP si le gain est réel.
+      const result = await optimizeImageFile(file, { maxDimension: 2200 })
+      const uploadFile = result.file
+      const storedExtension = extensions[uploadFile.type] || extension
       const id = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2))
-      const path = `events/${id}.${extension}`
+      const path = `events/${id}.${storedExtension}`
       const { data, error } = await supabase.storage
         .from('vehicle-images')
-        .upload(path, file, {
+        .upload(path, uploadFile, {
           cacheControl: '31536000',
-          contentType: file.type,
+          contentType: uploadFile.type,
           upsert: false,
         })
       if (error) throw error
       const { data: publicData } = supabase.storage.from('vehicle-images').getPublicUrl(data.path)
       setEditing(value => value ? { ...value, mediaUrl: publicData.publicUrl, mediaPath: data.path } : value)
-      onToast?.('Visuel ajouté à l’événement.')
+      const saving = result.compressed
+        ? ` (${formatImageSize(result.originalSize)} → ${formatImageSize(result.optimizedSize)})`
+        : ''
+      onToast?.('Visuel ajouté à l’événement' + saving + '.')
     } catch (error) {
       console.error('Upload du média événement :', error)
       onToast?.('Impossible d’ajouter ce fichier : ' + (error.message || 'erreur inconnue'), 'error')

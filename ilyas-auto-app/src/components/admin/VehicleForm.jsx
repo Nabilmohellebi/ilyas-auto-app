@@ -5,6 +5,7 @@ import ImageCropper from './ImageCropper'
 import PlateBrandingEditor from './PlateBrandingEditor'
 import { getSettings, parseBrandIdentity, DEFAULT_BRAND_IDENTITY } from '../../utils/useSettings'
 import { mergeTechnicalSpecs, parseEquipmentLines, parseTechnicalSpecLines, sortEquipment, sortTechnicalSpecs } from '../../utils/vehicleSpecifications'
+import { optimizeImageFile } from '../../utils/imageCompression'
 
 export default function VehicleForm({ vehicle, onClose, onSave }) {
   const isEdit = !!vehicle && !vehicle.__new
@@ -55,7 +56,12 @@ export default function VehicleForm({ vehicle, onClose, onSave }) {
   function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
 
   async function uploadFile(file) {
-    const allowedTypes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
+    const allowedTypes = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+    }
     if (!allowedTypes[file.type]) {
       alert('Format non accepté. Utilise JPG, PNG, WebP ou GIF.')
       return null
@@ -66,43 +72,30 @@ export default function VehicleForm({ vehicle, onClose, onSave }) {
     }
 
     setUploading(true)
-    const isGif = file.type === 'image/gif'
-    let fileToUpload = file
-    let ext = allowedTypes[file.type]
+    try {
+      // Les GIF animés restent intacts ; les photos fixes sont optimisées localement.
+      const result = await optimizeImageFile(file, { maxDimension: 2200 })
+      const fileToUpload = result.file
+      const ext = allowedTypes[fileToUpload.type] || allowedTypes[file.type]
+      const uniqueId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2))
+      const path = `vehicles/${uniqueId}.${ext}`
+      const { error } = await supabase.storage.from('vehicle-images').upload(path, fileToUpload, {
+        contentType: fileToUpload.type,
+        upsert: true,
+      })
 
-    if (!isGif && file.size > 350 * 1024) {
-      try {
-        fileToUpload = await new Promise(resolve => {
-          const img = new Image()
-          const objUrl = URL.createObjectURL(file)
-          img.onload = () => {
-            const MAX = 1400
-            let { width, height } = img
-            if (width > MAX) { height = Math.round(height * MAX / width); width = MAX }
-            const canvas = document.createElement('canvas')
-            canvas.width = width; canvas.height = height
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height)
-            canvas.toBlob(blob => {
-              URL.revokeObjectURL(objUrl)
-              resolve(blob && blob.size < file.size ? blob : file)
-            }, 'image/jpeg', 0.85)
-          }
-          img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(file) }
-          img.src = objUrl
-        })
-        ext = 'jpg'
-      } catch { fileToUpload = file }
+      if (error) {
+        alert('Erreur upload : ' + error.message)
+        return null
+      }
+      const { data: { publicUrl } } = supabase.storage.from('vehicle-images').getPublicUrl(path)
+      return publicUrl
+    } catch (error) {
+      alert('Erreur upload : ' + (error?.message || 'impossible de préparer la photo'))
+      return null
+    } finally {
+      setUploading(false)
     }
-
-    const uniqueId = globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2))
-    const path = `vehicles/${uniqueId}.${ext}`
-    const opts = isGif ? { contentType: 'image/gif', upsert: true } : { upsert: true }
-    const { error } = await supabase.storage.from('vehicle-images').upload(path, fileToUpload, opts)
-    setUploading(false)
-
-    if (error) { alert('Erreur upload : ' + error.message); return null }
-    const { data: { publicUrl } } = supabase.storage.from('vehicle-images').getPublicUrl(path)
-    return publicUrl
   }
 
   async function queueVehicleImages(files, target) {
